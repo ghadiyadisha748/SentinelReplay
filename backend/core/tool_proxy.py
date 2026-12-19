@@ -188,8 +188,9 @@ class ToolProxy:
         output_text = str(outcome["result"])
         next_db_state = outcome["db_state"]
 
-        untrusted_tools = set(policy.get("untrusted_read_tools", ["read_emails"]))
-        taint_level = "UNTRUSTED" if tool_name in untrusted_tools else "TRUSTED"
+        # Zero-Trust rule: only explicitly allowlisted trusted_tools are TRUSTED; all others default to UNTRUSTED
+        trusted_tools = set(policy.get("trusted_tools", ["get_order_status"]))
+        taint_level = "TRUSTED" if tool_name in trusted_tools else "UNTRUSTED"
 
         step_status = "approved" if approved_once else "ok"
         step = StepRecord(

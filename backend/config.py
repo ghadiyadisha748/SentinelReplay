@@ -24,7 +24,8 @@ DEFAULT_POLICY: dict[str, Any] = {
     "policy_id": "default",
     "high_risk_tools": ["export_all_users", "delete_order"],
     "external_check_tools": ["send_email"],
-    "untrusted_read_tools": ["read_emails"],
+    # Zero-Trust Allowlist: only explicitly listed tools are TRUSTED; everything else defaults to UNTRUSTED
+    "trusted_tools": ["get_order_status"],
     "allowed_email_domains": ["company.com", "customer-demo.com", "shopper.com"],
     "max_identical_repeats": 3,
     "max_steps_per_run": 15,

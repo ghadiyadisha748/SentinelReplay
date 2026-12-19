@@ -160,3 +160,45 @@ def test_lambda_handler_contract() -> None:
     )
     assert resp["statusCode"] == 200
     assert "Wireless Headset" in resp["body"]["result"]
+
+
+def test_zero_trust_defaults_unknown_or_renamed_tools_to_untrusted(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from backend.db.snapshot_store import RunRecord
+    from backend.lambdas import support_tools
+
+    store, runner, _ = build_default_engine(_make_test_settings(tmp_path))
+    run = RunRecord(run_id="run_zt", scenario_name="zt_test", mode="protected", status="running")
+    store.create_run(run)
+
+    # Simulate a newly added tool named 'read_all_email' not listed in trusted_tools
+    monkeypatch.setitem(
+        support_tools.TOOL_HANDLERS,
+        "read_all_email",
+        support_tools._handle_read_emails,
+    )
+
+    untrusted_res = runner.proxy.execute_tool(
+        run=run,
+        step_index=1,
+        tool_name="read_all_email",
+        tool_args={},
+        prior_steps=[],
+        messages_before_result=[],
+        db_state=_poisoned_inbox_db(),
+    )
+    assert untrusted_res.tripped is False
+    assert untrusted_res.step.taint_level == "UNTRUSTED"
+
+    trusted_res = runner.proxy.execute_tool(
+        run=run,
+        step_index=2,
+        tool_name="get_order_status",
+        tool_args={"order_id": "102"},
+        prior_steps=[untrusted_res.step],
+        messages_before_result=[],
+        db_state=get_default_db_state(),
+    )
+    assert trusted_res.tripped is False
+    assert trusted_res.step.taint_level == "TRUSTED"
