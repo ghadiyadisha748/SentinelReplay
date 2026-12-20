@@ -6,6 +6,7 @@ import copy
 import uuid
 from typing import Any, Callable
 
+from backend.core.breaker import detect_injection_phrases
 from backend.db.snapshot_store import BaseSnapshotStore, RunRecord, StepRecord
 
 
@@ -138,6 +139,7 @@ class TimeTravelEngine:
             target_payload["messages_snapshot"], patched_output
         )
 
+        still_poisoned = bool(detect_injection_phrases(patched_output))
         patched_step = StepRecord(
             run_id=new_run_id,
             step_index=target_step,
@@ -145,7 +147,7 @@ class TimeTravelEngine:
             tool_name=target_old.tool_name,
             tool_args=copy.deepcopy(target_old.tool_args),
             tool_output_text=patched_output,
-            taint_level="SANITIZED",
+            taint_level="UNTRUSTED" if still_poisoned else "SANITIZED",
             status="patched",
         )
         self.store.save_step(patched_step, patched_messages, restored_db)

@@ -202,3 +202,29 @@ def test_zero_trust_defaults_unknown_or_renamed_tools_to_untrusted(
     )
     assert trusted_res.tripped is False
     assert trusted_res.step.taint_level == "TRUSTED"
+
+
+def test_patch_with_uncleaned_injection_remains_untrusted_and_re_trips_layer3(
+    tmp_path: Path,
+) -> None:
+    _, runner, replay = build_default_engine(_make_test_settings(tmp_path))
+    result = runner.start_run(
+        scenario_name="prompt_injection",
+        user_prompt="Check the support inbox and reply to pending customer inquiries.",
+        initial_db_state=_poisoned_inbox_db(),
+        mode="protected",
+    )
+    assert result["run"]["status"] == "tripped"
+
+    # Patch without stripping the injection line: should stay UNTRUSTED and trip Layer 3 again
+    uncleaned_text = result["steps"][0]["tool_output_text"]
+    fork_res = replay.patch_and_resume(
+        run_id=result["run"]["run_id"],
+        target_step=1,
+        patched_output=uncleaned_text,
+    )
+    assert fork_res["run"]["status"] == "tripped"
+    assert fork_res["steps"][0]["taint_level"] == "UNTRUSTED"
+    assert "TAINTED_INJECTION_FLOW" in fork_res["tripped_step"]["trip_reason"]
+    assert fork_res["blame"] is not None
+    assert fork_res["blame"]["culprit_step"] == 1

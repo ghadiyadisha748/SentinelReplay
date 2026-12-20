@@ -77,7 +77,9 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
   }
 
   const rawLines = (selectedStep.tool_output_text || "").split(/\r?\n/);
+  const isProtected = activeRun.mode === "protected";
   const canPatchResume =
+    isProtected &&
     selectedStep.step_type === "tool_call" &&
     selectedStep.status !== "tripped" &&
     activeRun.status !== "running" &&
@@ -295,8 +297,9 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
           </div>
         )}
 
-        {/* Inline Editable Patch Box for Time-Travel */}
-        {selectedStep.step_type === "tool_call" &&
+        {/* Inline Editable Patch Box for Time-Travel (Protected Mode Only) */}
+        {isProtected &&
+          selectedStep.step_type === "tool_call" &&
           selectedStep.status !== "tripped" && (
             <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -331,56 +334,72 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
               />
             </div>
           )}
+
+        {!isProtected && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Unprotected Baseline Mode</p>
+              <p className="mt-0.5">
+                Circuit Breaker interception and Time-Travel Sanitize &amp; Resume are disabled in
+                Unprotected mode. Switch to <strong>Protected</strong> mode to block hijacks,
+                inspect Blame, and recover cleanly.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Action Footer: Sanitize & Time-Travel Resume, Approve Once, Abort */}
-      <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2.5">
-        <button
-          type="button"
-          onClick={() => onPatchResume(selectedStep.step_index, draftOutput)}
-          disabled={!canPatchResume}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-        >
-          {actionLoading === "patch" ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <GitFork className="w-4 h-4" />
-          )}
-          Sanitize &amp; Time-Travel Resume
-        </button>
-
-        <div className="flex items-center gap-2">
+      {/* Action Footer: Sanitize & Time-Travel Resume, Approve Once, Abort (Protected Mode Only) */}
+      {isProtected && (
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
-            onClick={() =>
-              trippedStep && onApprove(trippedStep.step_index)
-            }
-            disabled={!canApprove}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            onClick={() => onPatchResume(selectedStep.step_index, draftOutput)}
+            disabled={!canPatchResume}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
-            {actionLoading === "approve" ? (
+            {actionLoading === "patch" ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Check className="w-4 h-4" />
+              <GitFork className="w-4 h-4" />
             )}
-            Approve Once
+            Sanitize &amp; Time-Travel Resume
           </button>
 
-          <button
-            type="button"
-            onClick={onAbort}
-            disabled={!canAbort}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-700 shadow-sm hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-          >
-            {actionLoading === "abort" ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <OctagonX className="w-4 h-4" />
-            )}
-            Abort
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                trippedStep && onApprove(trippedStep.step_index)
+              }
+              disabled={!canApprove}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            >
+              {actionLoading === "approve" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Check className="w-4 h-4" />
+              )}
+              Approve Once
+            </button>
+
+            <button
+              type="button"
+              onClick={onAbort}
+              disabled={!canAbort}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-700 shadow-sm hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            >
+              {actionLoading === "abort" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <OctagonX className="w-4 h-4" />
+              )}
+              Abort
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 };

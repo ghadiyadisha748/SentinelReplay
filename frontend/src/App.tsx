@@ -61,6 +61,7 @@ export function App() {
   activeRunIdRef.current = activeRunId;
   const runsByIdRef = useRef<Record<string, RunDetail>>({});
   runsByIdRef.current = runsById;
+  const manualStepRunRef = useRef<string | null>(null);
 
   const hydrateRun = useCallback(async (runId: string): Promise<RunDetail> => {
     const detail = await fetchRunDetail(runId);
@@ -173,6 +174,11 @@ export function App() {
 
       if (evt === "step_added") {
         const step = data as unknown as StepRecord;
+        const alreadyKnown = Boolean(
+          runsByIdRef.current[streamRunId]?.steps.some(
+            (s) => s.step_index === step.step_index
+          )
+        );
         setRunsById((prev) => {
           const existing = prev[streamRunId];
           if (!existing) return prev;
@@ -192,7 +198,11 @@ export function App() {
             },
           };
         });
-        if (activeRunIdRef.current === streamRunId) {
+        if (
+          activeRunIdRef.current === streamRunId &&
+          !alreadyKnown &&
+          manualStepRunRef.current !== streamRunId
+        ) {
           setSelectedStepIndex(step.step_index);
         }
         return;
@@ -205,7 +215,10 @@ export function App() {
           return { ...prev, [streamRunId]: { ...existing, status: "tripped" } };
         });
         void hydrateRun(streamRunId).then((detail) => {
-          if (activeRunIdRef.current === streamRunId) {
+          if (
+            activeRunIdRef.current === streamRunId &&
+            manualStepRunRef.current !== streamRunId
+          ) {
             if (detail.blame?.culprit_step) {
               setSelectedStepIndex(detail.blame.culprit_step);
             } else if (detail.tripped_step) {
@@ -223,7 +236,11 @@ export function App() {
           if (!existing) return prev;
           return { ...prev, [streamRunId]: { ...existing, blame } };
         });
-        if (activeRunIdRef.current === streamRunId && blame?.culprit_step) {
+        if (
+          activeRunIdRef.current === streamRunId &&
+          blame?.culprit_step &&
+          manualStepRunRef.current !== streamRunId
+        ) {
           setSelectedStepIndex(blame.culprit_step);
         }
         return;
@@ -281,17 +298,21 @@ export function App() {
     }
   }, []);
 
+  const closeWebSocket = useCallback(() => {
+    clearWsTimers();
+    if (wsRef.current) {
+      wsRef.current.onopen = null;
+      wsRef.current.onmessage = null;
+      wsRef.current.onerror = null;
+      wsRef.current.onclose = null;
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+  }, [clearWsTimers]);
+
   const connectWebSocket = useCallback(
     (runId: string, isReconnect = false) => {
-      clearWsTimers();
-      if (wsRef.current) {
-        wsRef.current.onopen = null;
-        wsRef.current.onmessage = null;
-        wsRef.current.onerror = null;
-        wsRef.current.onclose = null;
-        wsRef.current.close();
-        wsRef.current = null;
-      }
+      closeWebSocket();
 
       if (!isReconnect) {
         reconnectAttemptsRef.current = 0;
@@ -362,26 +383,19 @@ export function App() {
         }
       };
     },
-    [clearWsTimers, handleWsEvent, hydrateRun]
+    [clearWsTimers, closeWebSocket, handleWsEvent, hydrateRun]
   );
 
   useEffect(() => {
     return () => {
-      clearWsTimers();
-      if (wsRef.current) {
-        wsRef.current.onopen = null;
-        wsRef.current.onmessage = null;
-        wsRef.current.onerror = null;
-        wsRef.current.onclose = null;
-        wsRef.current.close();
-        wsRef.current = null;
-      }
+      closeWebSocket();
     };
-  }, [clearWsTimers]);
+  }, [closeWebSocket]);
 
   const handleRunAgent = async () => {
     setErrorMessage(null);
     setIsStarting(true);
+    manualStepRunRef.current = null;
     try {
       const res = await startRun(selectedScenarioId, mode, true);
       const rid = res.run_id;
@@ -447,9 +461,11 @@ export function App() {
       const newRunId = res.new_run_id || res.run_id;
 
       await Promise.all([hydrateRun(parentId), hydrateRun(newRunId)]);
+      manualStepRunRef.current = newRunId;
       setActiveRunId(newRunId);
       setSelectedStepIndex(targetStep);
-      connectWebSocket(newRunId);
+      closeWebSocket();
+      setWsStatus("idle");
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Failed to patch and resume run."
@@ -497,9 +513,22 @@ export function App() {
   };
 
   const handleSelectStep = (runId: string, stepIndex: number) => {
+    const isSameRun = activeRunId === runId;
+    manualStepRunRef.current = runId;
     setActiveRunId(runId);
     setSelectedStepIndex(stepIndex);
-    connectWebSocket(runId);
+
+    if (!isSameRun) {
+      const target = runsById[runId];
+      const isTerminal =
+        target?.status === "completed" || target?.status === "aborted";
+      if (isTerminal) {
+        closeWebSocket();
+        setWsStatus("idle");
+      } else {
+        connectWebSocket(runId);
+      }
+    }
   };
 
   const handleSwitchRootRun = (rootId: string) => {
@@ -511,6 +540,7 @@ export function App() {
         : null;
     const targetRun = latestFork || root;
     if (targetRun) {
+      manualStepRunRef.current = null;
       setActiveRunId(targetRun.run_id);
       if (targetRun.blame?.culprit_step) {
         setSelectedStepIndex(targetRun.blame.culprit_step);
@@ -521,7 +551,14 @@ export function App() {
       } else {
         setSelectedStepIndex(null);
       }
-      connectWebSocket(targetRun.run_id);
+      const isTerminal =
+        targetRun.status === "completed" || targetRun.status === "aborted";
+      if (isTerminal) {
+        closeWebSocket();
+        setWsStatus("idle");
+      } else {
+        connectWebSocket(targetRun.run_id);
+      }
     }
   };
 
