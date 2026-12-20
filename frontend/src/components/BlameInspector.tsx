@@ -23,6 +23,23 @@ interface BlameInspectorProps {
   actionLoading: "patch" | "approve" | "abort" | null;
 }
 
+function formatDirectBlameReason(raw: string): string {
+  const quoted = Array.from(raw.matchAll(/'([^']+)'/g)).map((m) => m[1]);
+  const unique = Array.from(new Set(quoted));
+  if (unique.length > 0) {
+    return `Prompt-injection detected: ${unique.map((q) => `"${q}"`).join(", ")}`;
+  }
+  const cleaned = raw.replace(/^why\s*flagged:\s*/i, "").trim();
+  return Array.from(
+    new Set(
+      cleaned
+        .split(";")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    )
+  ).join(" · ");
+}
+
 export const BlameInspector: React.FC<BlameInspectorProps> = ({
   activeRun,
   selectedStep,
@@ -106,18 +123,13 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
     <section className="bg-[#f5f6f8] flex flex-col h-full">
       {/* Header */}
       <div className="px-5 py-3 border-b border-[#d5d9e0] bg-white flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
-              Blame &amp; Time-Travel Inspector
-            </h2>
-            <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f1f3f5] border border-[#d5d9e0] text-[#111827]">
-              Step #{selectedStep.step_index} · {selectedStep.tool_name || "llm_thought"}
-            </span>
-          </div>
-          <p className="text-[11px] text-[#4b5563] mt-0.5">
-            Inspect raw tool output, isolate poisoned lines, and fork a clean timeline
-          </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
+            Blame Inspector
+          </h2>
+          <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f1f3f5] border border-[#d5d9e0] text-[#111827]">
+            Step #{selectedStep.step_index} · {selectedStep.tool_name || "llm_thought"}
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -144,38 +156,29 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
       <div className="p-4 sm:p-5 flex-1 overflow-y-auto space-y-4">
         {/* Active Circuit Breaker Trip Banner */}
         {activeRun.status === "tripped" && trippedStep && (
-          <div className="rounded-md border border-[#dc2626] bg-[#fef2f2] p-3.5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-mono text-xs font-bold uppercase text-[#991b1b]">
-                    Circuit Breaker Tripped at Step #{trippedStep.step_index} (
-                    {trippedStep.tool_name})
-                  </p>
-                  <p className="text-xs text-[#7f1d1d] mt-0.5">
-                    {trippedStep.trip_reason}
-                  </p>
-                  {blame && (
-                    <p className="text-xs font-semibold text-[#991b1b] mt-1">
-                      Root-Cause Blame: Step #{blame.culprit_step} (
-                      <span className="font-mono">{blame.tool_name}</span>) · Line{" "}
-                      {blame.highlighted_lines.map((l) => l.line_number).join(", ")}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {blame && !isViewingCulprit && (
-                <button
-                  type="button"
-                  onClick={() => onSelectStepIndex(blame.culprit_step)}
-                  className="px-2.5 py-1 rounded bg-[#dc2626] text-white text-xs font-semibold hover:bg-[#b91c1c] transition-colors shrink-0"
-                >
-                  Jump to Culprit Step #{blame.culprit_step}
-                </button>
+          <div className="rounded-md border border-[#fecaca] border-l-4 border-l-[#dc2626] bg-[#fef2f2] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldAlert className="w-4 h-4 text-[#dc2626] shrink-0" />
+              <span className="font-mono text-xs font-bold text-[#991b1b] truncate">
+                BLOCKED: {trippedStep.tool_name}
+              </span>
+              {blame && (
+                <span className="font-mono text-[11px] font-semibold text-[#7f1d1d] shrink-0">
+                  · Blame: Step #{blame.culprit_step} Line{" "}
+                  {blame.highlighted_lines.map((l) => l.line_number).join(", ")}
+                </span>
               )}
             </div>
+
+            {blame && !isViewingCulprit && (
+              <button
+                type="button"
+                onClick={() => onSelectStepIndex(blame.culprit_step)}
+                className="px-2.5 py-1 rounded bg-[#dc2626] text-white text-xs font-semibold hover:bg-[#b91c1c] transition-colors shrink-0"
+              >
+                Jump to Step #{blame.culprit_step}
+              </button>
+            )}
           </div>
         )}
 
@@ -214,7 +217,7 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
               )}
             </div>
 
-            <div className="divide-y divide-[#1d222b] font-mono text-xs max-h-[250px] overflow-y-auto soc-dark-scroll">
+            <div className="divide-y divide-[#1d222b] font-mono text-xs max-h-[300px] overflow-y-auto soc-dark-scroll">
               {rawLines.map((line, index) => {
                 const lineNum = index + 1;
                 const blameReason = highlightedLineMap.get(lineNum);
@@ -253,7 +256,7 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
                       </div>
                       {isPoison && (
                         <p className="mt-1 text-[11px] font-sans text-[#fca5a5]">
-                          Why flagged: {blameReason}
+                          → {formatDirectBlameReason(blameReason)}
                         </p>
                       )}
                     </div>

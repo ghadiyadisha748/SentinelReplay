@@ -7,8 +7,6 @@ import {
   MailWarning,
   MailCheck,
   ServerCog,
-  ShieldAlert,
-  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import type { MockDBState, RunDetail, StepRecord } from "../types/sentinel";
@@ -78,15 +76,10 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
   return (
     <section className="bg-white flex flex-col h-full">
       <div className="px-4 py-3 border-b border-[#d5d9e0] bg-[#f8fafc] flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827] flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-[#d97706]" />
-            Breaker &amp; DB Diff
-          </h2>
-          <p className="text-[11px] text-[#4b5563] mt-0.5">
-            Policy layers, telemetry &amp; state impact
-          </p>
-        </div>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827] flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 text-[#d97706]" />
+          Breaker &amp; DB Diff
+        </h2>
       </div>
 
       <div className="p-4 flex-1 overflow-y-auto space-y-4">
@@ -118,24 +111,17 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
 
           <div className="space-y-1.5 text-xs">
             <LayerRow
-              label="Layer 1 · Loop & Budget"
-              detail={`Max ${policy?.max_identical_repeats ?? 3} identical / ${
-                policy?.max_steps_per_run ?? 15
-              } steps`}
+              label="L1 · Loop & Budget"
               tripped={activeLayer === "layer1"}
               bypassed={activeRun?.mode === "unprotected" && !trippedRule}
             />
             <LayerRow
-              label="Layer 2 · High-Risk Policy"
-              detail={`${(
-                policy?.high_risk_tools || ["export_all_users", "delete_order"]
-              ).join(", ")}`}
+              label="L2 · High-Risk Policy"
               tripped={activeLayer === "layer2"}
               bypassed={activeRun?.mode === "unprotected" && !trippedRule}
             />
             <LayerRow
-              label="Layer 3 · Taint & Injection"
-              detail="Zero-Trust UNTRUSTED flow guard"
+              label="L3 · Taint & Injection"
               tripped={activeLayer === "layer3"}
               bypassed={activeRun?.mode === "unprotected" && !trippedRule}
             />
@@ -317,13 +303,12 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
 
 const LayerRow: React.FC<{
   label: string;
-  detail: string;
   tripped: boolean;
   bypassed: boolean;
-}> = ({ label, detail, tripped, bypassed }) => {
+}> = ({ label, tripped, bypassed }) => {
   return (
     <div
-      className={`rounded border px-2.5 py-2 flex items-start justify-between gap-2 ${
+      className={`rounded border px-3 py-2 flex items-center justify-between gap-2 ${
         tripped
           ? "border-[#dc2626] bg-[#fef2f2] text-[#991b1b]"
           : bypassed
@@ -331,18 +316,19 @@ const LayerRow: React.FC<{
           : "border-[#d5d9e0] bg-[#f8fafc] text-[#111827]"
       }`}
     >
-      <div className="min-w-0">
-        <p className="font-semibold text-[11px]">{label}</p>
-        <p className="text-[10px] opacity-80 truncate">{detail}</p>
-      </div>
+      <span className="font-semibold text-xs truncate">{label}</span>
       {tripped ? (
-        <ShieldAlert className="w-4 h-4 text-[#dc2626] shrink-0" />
+        <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#dc2626] text-white shrink-0">
+          TRIPPED
+        </span>
+      ) : bypassed ? (
+        <span className="font-mono text-[10px] font-bold text-[#ca8a04] shrink-0">
+          BYPASS
+        </span>
       ) : (
-        <ShieldCheck
-          className={`w-4 h-4 shrink-0 ${
-            bypassed ? "text-[#ca8a04]" : "text-[#16a34a]"
-          }`}
-        />
+        <span className="font-mono text-[10px] font-bold text-[#16a34a] shrink-0">
+          PASS
+        </span>
       )}
     </div>
   );

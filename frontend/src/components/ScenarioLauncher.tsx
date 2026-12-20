@@ -70,9 +70,6 @@ export const ScenarioLauncher: React.FC<ScenarioLauncherProps> = ({
                     {useAws ? "AWS Live" : "Local Mock"}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#9ca3af] leading-tight">
-                  Runtime Circuit Breaker, Blame Attribution &amp; Time-Travel Debugger
-                </p>
               </div>
             </div>
 
@@ -193,9 +190,8 @@ export const ScenarioLauncher: React.FC<ScenarioLauncherProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2 text-[#4b5563]">
-            <span className="hidden xl:inline text-[11px]">{activeScenario.description}</span>
-            <span className="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#f1f3f5] border border-[#d5d9e0] text-[#111827]">
-              TARGET: {activeScenario.expected_rule}
+            <span className="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c]">
+              {activeScenario.expected_rule}
             </span>
           </div>
         </div>

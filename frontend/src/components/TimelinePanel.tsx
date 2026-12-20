@@ -54,15 +54,10 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   return (
     <section className="bg-[#181c23] text-[#f3f4f6] flex flex-col h-full">
       <div className="px-4 py-3 border-b border-[#262c36] bg-[#14181f] flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-2">
-            <History className="w-3.5 h-3.5 text-[#d97706]" />
-            Execution Timeline
-          </h2>
-          <p className="text-[11px] text-[#9ca3af] mt-0.5">
-            Live steps &amp; forked time-travel branches
-          </p>
-        </div>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-2">
+          <History className="w-3.5 h-3.5 text-[#d97706]" />
+          Execution Timeline
+        </h2>
         {rootRun && (
           <span
             className={`font-mono px-2 py-0.5 rounded text-[10px] font-bold border ${
@@ -329,25 +324,19 @@ const StepCard: React.FC<StepCardProps> = ({
       ? step.tool_name || "tool_call"
       : "Assistant Final Reply";
 
-  const previewText = isTripped
-    ? step.trip_reason || "Blocked by Circuit Breaker"
-    : step.tool_output_text || JSON.stringify(step.tool_args || {});
-
   return (
     <button
       type="button"
       onClick={onClick}
       className={`w-full text-left rounded-md border p-2.5 transition-colors ${cardBorder}`}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-mono inline-flex items-center justify-center h-5 w-5 rounded bg-[#12151a] border border-[#323947] text-[#f3f4f6] text-[10px] font-bold shrink-0">
             {String(step.step_index).padStart(2, "0")}
           </span>
           <div className="flex items-center gap-1.5 min-w-0">
-            {step.step_type === "tool_call" ? (
-              <Terminal className="w-3 h-3 text-[#9ca3af] shrink-0" />
-            ) : (
+            {step.step_type !== "tool_call" && (
               <MessageSquareText className="w-3 h-3 text-[#fbbf24] shrink-0" />
             )}
             <span className="font-mono text-xs font-bold text-[#f9fafb] truncate">
@@ -363,14 +352,6 @@ const StepCard: React.FC<StepCardProps> = ({
           {badgeConfig.label}
         </span>
       </div>
-
-      <p
-        className={`mt-1.5 text-[11px] line-clamp-2 leading-snug ${
-          isTripped ? "text-[#fecaca] font-medium" : "text-[#9ca3af]"
-        }`}
-      >
-        {previewText}
-      </p>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {step.step_type === "tool_call" && (
