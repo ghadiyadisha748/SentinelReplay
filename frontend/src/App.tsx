@@ -591,9 +591,13 @@ export function App() {
   }, [activeRun, selectedStepIndex]);
 
   const isRunning = activeRun?.status === "running";
+  const footerSnapshotUri =
+    selectedStep?.snapshot_s3_uri ||
+    activeRun?.steps[activeRun.steps.length - 1]?.snapshot_s3_uri ||
+    "Pending snapshot...";
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#f5f6f8] text-[#111827]">
       <ScenarioLauncher
         scenarios={scenarios}
         selectedScenarioId={selectedScenarioId}
@@ -611,10 +615,10 @@ export function App() {
       />
 
       {errorMessage && (
-        <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3">
-          <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-rose-900 shadow-sm">
+        <div className="w-full px-4 sm:px-5 pt-3 bg-[#f5f6f8]">
+          <div className="rounded-md border border-[#dc2626]/40 bg-[#fef2f2] px-4 py-2 flex items-center justify-between gap-3 text-xs text-[#991b1b]">
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[#dc2626] shrink-0" />
               <span className="font-medium">{errorMessage}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -622,7 +626,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => void loadInitialData()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-rose-300 text-rose-700 font-semibold hover:bg-rose-100 transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-[#dc2626]/40 text-[#991b1b] font-semibold hover:bg-[#fee2e2] transition-colors"
                 >
                   <RefreshCw className="w-3 h-3" />
                   Retry
@@ -631,7 +635,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setErrorMessage(null)}
-                className="text-rose-600 hover:text-rose-800"
+                className="text-[#dc2626] hover:text-[#7f1d1d]"
                 aria-label="Dismiss error"
               >
                 <X className="w-4 h-4" />
@@ -641,45 +645,59 @@ export function App() {
         </div>
       )}
 
-      {/* 3-Column Command Center */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch min-h-[calc(100vh-148px)]">
-          {/* Left Column: Timeline & Forked Branches */}
-          <div className="lg:col-span-3 flex flex-col">
-            <TimelinePanel
-              rootRun={rootRun}
-              forkRuns={forkRuns}
-              recentRuns={recentRuns}
-              activeRunId={activeRunId}
-              selectedStepIndex={selectedStep?.step_index ?? null}
-              onSelectStep={handleSelectStep}
-              onSwitchRootRun={handleSwitchRootRun}
-            />
-          </div>
+      {/* 3-Column Hairline SOC Workbench */}
+      <main className="flex-1 w-full flex flex-col lg:grid lg:grid-cols-12 min-h-[calc(100vh-146px)]">
+        {/* Left Column: Dark Carbon Execution Timeline */}
+        <div className="lg:col-span-3 flex flex-col border-b lg:border-b-0 lg:border-r border-[#262c36] bg-[#181c23]">
+          <TimelinePanel
+            rootRun={rootRun}
+            forkRuns={forkRuns}
+            recentRuns={recentRuns}
+            activeRunId={activeRunId}
+            selectedStepIndex={selectedStep?.step_index ?? null}
+            onSelectStep={handleSelectStep}
+            onSwitchRootRun={handleSwitchRootRun}
+          />
+        </div>
 
-          {/* Center Column: Blame Highlighter & Patch Editor */}
-          <div className="lg:col-span-5 flex flex-col">
-            <BlameInspector
-              activeRun={activeRun}
-              selectedStep={selectedStep}
-              onSelectStepIndex={setSelectedStepIndex}
-              onPatchResume={handlePatchResume}
-              onApprove={handleApprove}
-              onAbort={handleAbort}
-              actionLoading={actionLoading}
-            />
-          </div>
+        {/* Center Column: Light Blame Workspace + Dark Carbon Code Diff */}
+        <div className="lg:col-span-6 flex flex-col bg-[#f5f6f8]">
+          <BlameInspector
+            activeRun={activeRun}
+            selectedStep={selectedStep}
+            onSelectStepIndex={setSelectedStepIndex}
+            onPatchResume={handlePatchResume}
+            onApprove={handleApprove}
+            onAbort={handleAbort}
+            actionLoading={actionLoading}
+          />
+        </div>
 
-          {/* Right Column: Circuit Breaker Rule, AWS Badges & DB Diff */}
-          <div className="lg:col-span-4 flex flex-col">
-            <PolicyPanel
-              activeRun={activeRun}
-              selectedStep={selectedStep}
-              useAws={useAws}
-            />
-          </div>
+        {/* Right Column: Crisp White Breaker & DB Diff */}
+        <div className="lg:col-span-3 flex flex-col border-t lg:border-t-0 lg:border-l border-[#d5d9e0] bg-white">
+          <PolicyPanel
+            activeRun={activeRun}
+            selectedStep={selectedStep}
+            useAws={useAws}
+          />
         </div>
       </main>
+
+      {/* Compact Dark Carbon AWS Telemetry Footer Strip */}
+      <footer className="bg-[#12151a] border-t border-[#262c36] px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#cbd5e1]">
+        <span className="truncate max-w-[65%]">
+          <span className="text-[#9ca3af]">Snapshot:</span>{" "}
+          <span className="text-[#f3f4f6]">{footerSnapshotUri}</span>
+        </span>
+        <span className="flex items-center gap-2 shrink-0">
+          <span className="h-2 w-2 rounded-full bg-[#16a34a]" />
+          <span className="text-[#e5e7eb]">
+            {useAws
+              ? "AWS Live · Bedrock · Lambda · DynamoDB · S3 · CloudWatch"
+              : "Local Parity · Bedrock · Lambda · DynamoDB · S3 · CloudWatch"}
+          </span>
+        </span>
+      </footer>
     </div>
   );
 }

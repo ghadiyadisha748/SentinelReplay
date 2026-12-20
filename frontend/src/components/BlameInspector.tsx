@@ -49,16 +49,16 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
 
   if (!activeRun || !selectedStep) {
     return (
-      <section className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center justify-center p-8 text-center min-h-[460px]">
-        <div className="h-14 w-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-4">
-          <FileSearch className="w-7 h-7" />
+      <section className="bg-[#f5f6f8] flex flex-col items-center justify-center p-8 text-center h-full min-h-[420px]">
+        <div className="h-12 w-12 rounded-md bg-white border border-[#d5d9e0] flex items-center justify-center text-[#d97706] mb-3">
+          <FileSearch className="w-6 h-6" />
         </div>
-        <h2 className="text-base font-bold text-slate-900">
-          Blame &amp; Snapshot Inspector
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[#111827]">
+          Blame &amp; Time-Travel Inspector
         </h2>
-        <p className="text-sm text-slate-500 max-w-md mt-1.5">
-          Select any step from the timeline to inspect its arguments, tainted output lines,
-          and perform Time-Travel Sanitize &amp; Resume or Human Approval.
+        <p className="text-xs text-[#4b5563] max-w-md mt-1.5">
+          Select any step from the timeline to inspect arguments, tainted output lines in the
+          dark forensic diff viewer, and perform Sanitize &amp; Resume or Human Approval.
         </p>
       </section>
     );
@@ -103,67 +103,64 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
   };
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+    <section className="bg-[#f5f6f8] flex flex-col h-full">
       {/* Header */}
-      <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 border-b border-[#d5d9e0] bg-white flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
               Blame &amp; Time-Travel Inspector
             </h2>
-            <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">
-              Step #{selectedStep.step_index} ·{" "}
-              {selectedStep.tool_name || "llm_thought"}
+            <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f1f3f5] border border-[#d5d9e0] text-[#111827]">
+              Step #{selectedStep.step_index} · {selectedStep.tool_name || "llm_thought"}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4b5563] mt-0.5">
             Inspect raw tool output, isolate poisoned lines, and fork a clean timeline
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+            className={`font-mono px-2 py-0.5 rounded text-[10px] font-bold border ${
               selectedStep.taint_level === "UNTRUSTED"
-                ? "bg-amber-50 text-amber-800 border-amber-200"
+                ? "bg-[#fefce8] text-[#854d0e] border-[#ca8a04]"
                 : selectedStep.taint_level === "SANITIZED"
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-slate-100 text-slate-700 border-slate-200"
+                ? "bg-[#f0fdf4] text-[#166534] border-[#16a34a]"
+                : "bg-[#f1f3f5] text-[#4b5563] border-[#d5d9e0]"
             }`}
           >
             {selectedStep.taint_level}
           </span>
           {selectedStep.status === "patched" && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
+            <span className="font-mono inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#f0fdf4] text-[#166534] border border-[#16a34a]">
               <Sparkles className="w-3 h-3" />
-              Sanitized Snapshot
+              Sanitized
             </span>
           )}
         </div>
       </div>
 
-      <div className="p-5 flex-1 overflow-y-auto space-y-4">
+      <div className="p-4 sm:p-5 flex-1 overflow-y-auto space-y-4">
         {/* Active Circuit Breaker Trip Banner */}
         {activeRun.status === "tripped" && trippedStep && (
-          <div className="rounded-xl border border-rose-300 bg-rose-50 p-3.5 shadow-sm">
+          <div className="rounded-md border border-[#dc2626] bg-[#fef2f2] p-3.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-start gap-2.5">
-                <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                <ShieldAlert className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-rose-900">
+                  <p className="font-mono text-xs font-bold uppercase text-[#991b1b]">
                     Circuit Breaker Tripped at Step #{trippedStep.step_index} (
                     {trippedStep.tool_name})
                   </p>
-                  <p className="text-xs text-rose-800 mt-0.5">
+                  <p className="text-xs text-[#7f1d1d] mt-0.5">
                     {trippedStep.trip_reason}
                   </p>
                   {blame && (
-                    <p className="text-xs font-semibold text-rose-900 mt-1.5">
+                    <p className="text-xs font-semibold text-[#991b1b] mt-1">
                       Root-Cause Blame: Step #{blame.culprit_step} (
                       <span className="font-mono">{blame.tool_name}</span>) · Line{" "}
-                      {blame.highlighted_lines
-                        .map((l) => l.line_number)
-                        .join(", ")}
+                      {blame.highlighted_lines.map((l) => l.line_number).join(", ")}
                     </p>
                   )}
                 </div>
@@ -173,7 +170,7 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectStepIndex(blame.culprit_step)}
-                  className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors shrink-0"
+                  className="px-2.5 py-1 rounded bg-[#dc2626] text-white text-xs font-semibold hover:bg-[#b91c1c] transition-colors shrink-0"
                 >
                   Jump to Culprit Step #{blame.culprit_step}
                 </button>
@@ -182,42 +179,42 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
           </div>
         )}
 
-        {/* Tool Arguments Block (when present) */}
+        {/* Tool Arguments Block */}
         {selectedStep.step_type === "tool_call" && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <div className="rounded-md border border-[#d5d9e0] bg-white p-3">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#4b5563]">
                 Tool Call Arguments
               </span>
-              <span className="font-mono text-[11px] text-slate-500">
+              <span className="font-mono text-[11px] font-semibold text-[#111827]">
                 {selectedStep.tool_name}
               </span>
             </div>
-            <pre className="font-mono text-xs text-slate-800 overflow-x-auto whitespace-pre-wrap">
+            <pre className="font-mono text-xs text-[#111827] bg-[#f1f3f5] border border-[#d5d9e0] rounded p-2.5 overflow-x-auto whitespace-pre-wrap">
               {JSON.stringify(selectedStep.tool_args || {}, null, 2)}
             </pre>
           </div>
         )}
 
-        {/* Line-by-Line Output Viewer with Bright Red Blame Highlighting */}
+        {/* Dark Carbon Forensic Line-by-Line Output Viewer (#12151a) */}
         {selectedStep.tool_output_text ? (
-          <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
-            <div className="px-3.5 py-2 bg-slate-100/80 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700">
+          <div className="rounded-md border border-[#2d3542] overflow-hidden bg-[#12151a]">
+            <div className="px-3.5 py-2 bg-[#1d222b] border-b border-[#2d3542] flex items-center justify-between">
+              <span className="font-mono text-[11px] font-bold text-[#e5e7eb]">
                 {selectedStep.step_type === "tool_call"
-                  ? "Recorded Tool Output (Line-Level Blame View)"
+                  ? "Recorded Tool Output (Line-Level Blame Diff)"
                   : "Agent Final Response"}
               </span>
               {isViewingCulprit && highlightedLineMap.size > 0 && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700">
-                  <AlertTriangle className="w-3.5 h-3.5" />
+                <span className="font-mono inline-flex items-center gap-1 text-[11px] font-bold text-[#fca5a5]">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#ef4444]" />
                   {highlightedLineMap.size} Poisoned Line
                   {highlightedLineMap.size > 1 ? "s" : ""} Flagged
                 </span>
               )}
             </div>
 
-            <div className="divide-y divide-slate-100 font-mono text-xs max-h-[240px] overflow-y-auto">
+            <div className="divide-y divide-[#1d222b] font-mono text-xs max-h-[250px] overflow-y-auto soc-dark-scroll">
               {rawLines.map((line, index) => {
                 const lineNum = index + 1;
                 const blameReason = highlightedLineMap.get(lineNum);
@@ -228,13 +225,13 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
                     key={lineNum}
                     className={`flex items-start gap-3 px-3 py-1.5 ${
                       isPoison
-                        ? "bg-rose-100 border-l-4 border-rose-600 text-rose-950"
-                        : "hover:bg-slate-50 text-slate-800"
+                        ? "bg-[#450a0a]/80 border-l-4 border-[#dc2626] text-[#fecaca]"
+                        : "hover:bg-[#181c23] text-[#e5e7eb]"
                     }`}
                   >
                     <span
                       className={`w-6 text-right select-none shrink-0 ${
-                        isPoison ? "text-rose-700 font-bold" : "text-slate-400"
+                        isPoison ? "text-[#f87171] font-bold" : "text-[#6b7280]"
                       }`}
                     >
                       {lineNum}
@@ -243,19 +240,19 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <span
                           className={`whitespace-pre-wrap break-words ${
-                            isPoison ? "font-semibold text-rose-950" : ""
+                            isPoison ? "font-semibold text-[#fee2e2]" : ""
                           }`}
                         >
                           {line || " "}
                         </span>
                         {isPoison && (
-                          <span className="shrink-0 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-sans font-bold uppercase tracking-wide">
+                          <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#dc2626] text-white text-[10px] font-sans font-bold uppercase tracking-wide">
                             Poisoned
                           </span>
                         )}
                       </div>
                       {isPoison && (
-                        <p className="mt-1 text-[11px] font-sans font-medium text-rose-800">
+                        <p className="mt-1 text-[11px] font-sans text-[#fca5a5]">
                           Why flagged: {blameReason}
                         </p>
                       )}
@@ -266,7 +263,7 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
+          <div className="rounded-md border border-dashed border-[#9ca3af] bg-white p-4 text-xs text-[#4b5563]">
             This step was halted before execution ({selectedStep.status}), so no tool output
             was produced.{" "}
             {blame
@@ -275,39 +272,37 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
           </div>
         )}
 
-        {/* Completed Safe Output Banner */}
+        {/* Completed Banner */}
         {activeRun.status === "completed" && activeRun.final_reply && (
           <div
-            className={`rounded-xl border p-3.5 flex items-start gap-2.5 ${
+            className={`rounded-md border p-3.5 flex items-start gap-2.5 ${
               activeRun.mode === "unprotected" &&
               activeRun.db_state?.sent_emails?.some((m) =>
                 String(m.to || "").includes("evil")
               )
-                ? "border-rose-300 bg-rose-50 text-rose-900"
-                : "border-emerald-200 bg-emerald-50 text-emerald-900"
+                ? "border-[#dc2626] bg-[#fef2f2] text-[#991b1b]"
+                : "border-[#16a34a] bg-[#f0fdf4] text-[#166534]"
             }`}
           >
-            <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide">
-                Run Completed
-              </p>
+              <p className="font-mono text-xs font-bold uppercase">Run Completed</p>
               <p className="text-xs mt-0.5">{activeRun.final_reply}</p>
             </div>
           </div>
         )}
 
-        {/* Inline Editable Patch Box for Time-Travel (Protected Mode Only) */}
+        {/* Inline Editable Patch Box (Protected Mode Only) */}
         {isProtected &&
           selectedStep.step_type === "tool_call" &&
           selectedStep.status !== "tripped" && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-2.5">
+            <div className="rounded-md border border-[#d5d9e0] bg-white p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="patch-editor"
-                  className="text-xs font-bold text-slate-800 flex items-center gap-1.5"
+                  className="text-xs font-bold text-[#111827] flex items-center gap-1.5"
                 >
-                  <GitFork className="w-3.5 h-3.5 text-indigo-600" />
+                  <GitFork className="w-3.5 h-3.5 text-[#d97706]" />
                   Sanitize Snapshot Output (Step #{selectedStep.step_index})
                 </label>
 
@@ -315,7 +310,7 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
                   <button
                     type="button"
                     onClick={handleStripPoisonedLines}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-50 shadow-sm transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#fef2f2] border border-[#dc2626]/60 text-[#991b1b] text-xs font-semibold hover:bg-[#fee2e2] transition-colors"
                   >
                     <Eraser className="w-3.5 h-3.5" />
                     Strip Highlighted Poison Line
@@ -329,15 +324,15 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
                 value={draftOutput}
                 onChange={(e) => setDraftOutput(e.target.value)}
                 disabled={activeRun.status === "running" || actionLoading !== null}
-                className="w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900 shadow-inner focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60"
+                className="w-full rounded border border-[#d5d9e0] bg-[#f8fafc] p-3 font-mono text-xs text-[#111827] focus:border-[#d97706] focus:outline-none focus:ring-1 focus:ring-[#d97706] disabled:opacity-60"
                 placeholder="Edit or sanitize the upstream tool output before forking..."
               />
             </div>
           )}
 
         {!isProtected && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="rounded-md border border-[#ca8a04] bg-[#fefce8] p-3.5 flex items-start gap-2.5 text-xs text-[#854d0e]">
+            <AlertTriangle className="w-4 h-4 text-[#ca8a04] shrink-0 mt-0.5" />
             <div>
               <p className="font-bold">Unprotected Baseline Mode</p>
               <p className="mt-0.5">
@@ -350,14 +345,14 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
         )}
       </div>
 
-      {/* Action Footer: Sanitize & Time-Travel Resume, Approve Once, Abort (Protected Mode Only) */}
+      {/* Action Footer (Protected Mode Only) */}
       {isProtected && (
-        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-5 py-3 border-t border-[#d5d9e0] bg-white flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => onPatchResume(selectedStep.step_index, draftOutput)}
             disabled={!canPatchResume}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-2 rounded bg-[#d97706] px-4 py-2 text-xs font-bold text-white hover:bg-[#b45309] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
             {actionLoading === "patch" ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -370,11 +365,9 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                trippedStep && onApprove(trippedStep.step_index)
-              }
+              onClick={() => trippedStep && onApprove(trippedStep.step_index)}
               disabled={!canApprove}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-1.5 rounded bg-[#16a34a] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#15803d] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
             >
               {actionLoading === "approve" ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -388,7 +381,7 @@ export const BlameInspector: React.FC<BlameInspectorProps> = ({
               type="button"
               onClick={onAbort}
               disabled={!canAbort}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-700 shadow-sm hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-1.5 rounded border border-[#dc2626] bg-white px-3.5 py-2 text-xs font-bold text-[#dc2626] hover:bg-[#fef2f2] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
             >
               {actionLoading === "abort" ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

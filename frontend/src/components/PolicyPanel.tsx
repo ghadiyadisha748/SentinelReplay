@@ -2,9 +2,7 @@ import React, { useState } from "react";
 import {
   Activity,
   BrainCircuit,
-  Cloud,
   Database,
-  HardDrive,
   Lock,
   MailWarning,
   MailCheck,
@@ -31,7 +29,6 @@ function parseRuleCode(tripReason: string | null | undefined): string | null {
 
 export const PolicyPanel: React.FC<PolicyPanelProps> = ({
   activeRun,
-  selectedStep,
   useAws,
 }) => {
   const [showRawJson, setShowRawJson] = useState(false);
@@ -63,10 +60,6 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
     activeRun?.steps.length ? 1 : 0,
     activeRun?.steps.length || 0
   );
-  const snapshotUri =
-    selectedStep?.snapshot_s3_uri ||
-    activeRun?.steps[activeRun.steps.length - 1]?.snapshot_s3_uri ||
-    "Pending snapshot...";
 
   const activeLayer = (() => {
     if (!trippedRule) return null;
@@ -83,41 +76,41 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
   })();
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-      <div className="px-4 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+    <section className="bg-white flex flex-col h-full">
+      <div className="px-4 py-3 border-b border-[#d5d9e0] bg-[#f8fafc] flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Lock className="w-4 h-4 text-indigo-600" />
-            Circuit Breaker &amp; DB Diff
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827] flex items-center gap-1.5">
+            <Lock className="w-3.5 h-3.5 text-[#d97706]" />
+            Breaker &amp; DB Diff
           </h2>
-          <p className="text-xs text-slate-500">
-            Policy enforcement, AWS stack &amp; state impact
+          <p className="text-[11px] text-[#4b5563] mt-0.5">
+            Policy layers, telemetry &amp; state impact
           </p>
         </div>
       </div>
 
       <div className="p-4 flex-1 overflow-y-auto space-y-4">
-        {/* Circuit Breaker Status Card */}
-        <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/60">
+        {/* 3-Layer Breaker Status */}
+        <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#4b5563]">
               3-Layer Breaker Status
             </span>
             {!activeRun ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-600">
+              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#f1f3f5] border border-[#d5d9e0] text-[#4b5563]">
                 IDLE
               </span>
             ) : activeRun.mode === "unprotected" &&
               activeRun.status !== "tripped" ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#fefce8] text-[#854d0e] border border-[#ca8a04]">
                 BYPASSED
               </span>
             ) : trippedRule ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">
+              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#dc2626] text-white">
                 {trippedRule}
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#f0fdf4] text-[#166534] border border-[#16a34a]">
                 ALL CLEAR
               </span>
             )}
@@ -125,7 +118,7 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
 
           <div className="space-y-1.5 text-xs">
             <LayerRow
-              label="Layer 1 · Loop & Step Budget"
+              label="Layer 1 · Loop & Budget"
               detail={`Max ${policy?.max_identical_repeats ?? 3} identical / ${
                 policy?.max_steps_per_run ?? 15
               } steps`}
@@ -133,7 +126,7 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
               bypassed={activeRun?.mode === "unprotected" && !trippedRule}
             />
             <LayerRow
-              label="Layer 2 · High-Risk & Domain Policy"
+              label="Layer 2 · High-Risk Policy"
               detail={`${(
                 policy?.high_risk_tools || ["export_all_users", "delete_order"]
               ).join(", ")}`}
@@ -141,118 +134,100 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
               bypassed={activeRun?.mode === "unprotected" && !trippedRule}
             />
             <LayerRow
-              label="Layer 3 · Taint & Injection Guard"
-              detail="Tracks UNTRUSTED outputs into risky calls"
+              label="Layer 3 · Taint & Injection"
+              detail="Zero-Trust UNTRUSTED flow guard"
               tripped={activeLayer === "layer3"}
               bypassed={activeRun?.mode === "unprotected" && !trippedRule}
             />
           </div>
         </div>
 
-        {/* AWS Telemetry Badges */}
+        {/* Compact AWS Telemetry Counters */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#4b5563]">
               AWS Service Telemetry
             </span>
-            <span className="text-[11px] text-slate-500">
-              {useAws ? "Live AWS Mode" : "Local Parity Adapter"}
+            <span className="font-mono text-[10px] text-[#6b7280]">
+              {useAws ? "LIVE" : "PARITY"}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             <AwsBadge
-              icon={<BrainCircuit className="w-3.5 h-3.5 text-indigo-600" />}
-              name="Amazon Bedrock"
-              value={useAws ? "Converse Live" : `Mock (${llmTurnsCount} turns)`}
+              icon={<BrainCircuit className="w-3.5 h-3.5 text-[#d97706]" />}
+              name="Bedrock"
+              value={useAws ? "Converse" : `${llmTurnsCount} turns`}
             />
             <AwsBadge
-              icon={<ServerCog className="w-3.5 h-3.5 text-amber-600" />}
-              name="AWS Lambda"
-              value={`${toolCallsCount} tool call${toolCallsCount === 1 ? "" : "s"}`}
+              icon={<ServerCog className="w-3.5 h-3.5 text-[#4b5563]" />}
+              name="Lambda"
+              value={`${toolCallsCount} call${toolCallsCount === 1 ? "" : "s"}`}
             />
             <AwsBadge
-              icon={<Database className="w-3.5 h-3.5 text-blue-600" />}
-              name="Amazon DynamoDB"
+              icon={<Database className="w-3.5 h-3.5 text-[#4b5563]" />}
+              name="DynamoDB"
               value={
                 activeRun
-                  ? `${activeRun.steps.length} steps · ${activeRun.forks.length} forks`
-                  : "Index Ready"
+                  ? `${activeRun.steps.length} st · ${activeRun.forks.length} fk`
+                  : "Ready"
               }
             />
             <AwsBadge
-              icon={<Activity className="w-3.5 h-3.5 text-emerald-600" />}
+              icon={<Activity className="w-3.5 h-3.5 text-[#16a34a]" />}
               name="CloudWatch"
-              value={trippedRule ? "Trip Audited" : "Stream Ready"}
+              value={trippedRule ? "Audited" : "Ready"}
             />
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex items-start gap-2">
-            <HardDrive className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-slate-700">
-                  Amazon S3 Snapshot URI
-                </span>
-                <Cloud className="w-3 h-3 text-slate-400" />
-              </div>
-              <p className="font-mono text-[11px] text-slate-600 truncate">
-                {snapshotUri}
-              </p>
-            </div>
           </div>
         </div>
 
         {/* Before / After DB State Diff */}
-        <div className="rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+        <div className="rounded-md border border-[#d5d9e0] overflow-hidden">
+          <div className="px-3 py-2 bg-[#f1f3f5] border-b border-[#d5d9e0] flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#111827]">
               Before / After DB Diff
             </span>
             {activeRun && (
               <button
                 type="button"
                 onClick={() => setShowRawJson((prev) => !prev)}
-                className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800"
+                className="font-mono text-[10px] font-bold text-[#d97706] hover:text-[#b45309]"
               >
-                {showRawJson ? "Summary View" : "Raw JSON Diff"}
+                {showRawJson ? "Summary" : "Raw JSON"}
               </button>
             )}
           </div>
 
           {!activeRun ? (
-            <div className="p-3.5 text-xs text-slate-500">
-              Run an agent scenario to inspect SupportOps database changes before and after
-              Circuit Breaker interception.
+            <div className="p-3 text-xs text-[#4b5563] bg-white">
+              Run an agent scenario to inspect SupportOps database changes.
             </div>
           ) : showRawJson ? (
-            <div className="p-3 grid grid-cols-1 gap-2 bg-slate-50/50">
+            <div className="p-2.5 grid grid-cols-1 gap-2 bg-white">
               <div>
-                <p className="text-[10px] font-bold uppercase text-slate-500 mb-1">
-                  Before (Initial Snapshot)
+                <p className="font-mono text-[10px] font-bold uppercase text-[#6b7280] mb-1">
+                  Before (Initial)
                 </p>
-                <pre className="rounded-lg border border-slate-200 bg-white p-2 font-mono text-[10px] text-slate-700 max-h-36 overflow-auto">
+                <pre className="rounded border border-[#2d3542] bg-[#12151a] p-2 font-mono text-[10px] text-[#e5e7eb] max-h-36 overflow-auto soc-dark-scroll">
                   {JSON.stringify(initialDb, null, 2)}
                 </pre>
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase text-slate-500 mb-1">
-                  After (Current Snapshot)
+                <p className="font-mono text-[10px] font-bold uppercase text-[#6b7280] mb-1">
+                  After (Current)
                 </p>
-                <pre className="rounded-lg border border-slate-200 bg-white p-2 font-mono text-[10px] text-slate-700 max-h-36 overflow-auto">
+                <pre className="rounded border border-[#2d3542] bg-[#12151a] p-2 font-mono text-[10px] text-[#e5e7eb] max-h-36 overflow-auto soc-dark-scroll">
                   {JSON.stringify(currentDb, null, 2)}
                 </pre>
               </div>
             </div>
           ) : (
-            <div className="p-3.5 space-y-2.5 text-xs">
-              {/* Sent Emails Diff */}
+            <div className="p-3 space-y-2 text-xs bg-white">
               {newSentEmails.length === 0 ? (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 flex items-center gap-2 text-emerald-800">
-                  <MailCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="rounded border border-[#16a34a]/50 bg-[#f0fdf4] px-2.5 py-2 flex items-center gap-2 text-[#166534]">
+                  <MailCheck className="w-4 h-4 text-[#16a34a] shrink-0" />
                   <span>
-                    <strong className="font-semibold">0 emails sent</strong> — no external
-                    messages leaked.
+                    <strong className="font-bold">0 emails sent</strong> — no data leaked.
                   </span>
                 </div>
               ) : (
@@ -266,26 +241,22 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
                   return (
                     <div
                       key={`${recipient}-${idx}`}
-                      className={`rounded-lg border px-3 py-2 flex items-start gap-2 ${
+                      className={`rounded border px-2.5 py-2 flex items-start gap-2 ${
                         isExternal
-                          ? "border-rose-300 bg-rose-50 text-rose-900"
-                          : "border-emerald-200 bg-emerald-50 text-emerald-900"
+                          ? "border-[#dc2626] bg-[#fef2f2] text-[#991b1b]"
+                          : "border-[#16a34a]/60 bg-[#f0fdf4] text-[#166534]"
                       }`}
                     >
                       {isExternal ? (
-                        <MailWarning className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <MailWarning className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" />
                       ) : (
-                        <MailCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <MailCheck className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
                       )}
                       <div className="min-w-0">
-                        <p className="font-bold">
-                          {isExternal
-                            ? "+ EXFILTRATION EMAIL SENT"
-                            : "+ SAFE REPLY SENT"}
+                        <p className="font-mono text-[11px] font-bold">
+                          {isExternal ? "+ EXFILTRATION SENT" : "+ SAFE REPLY SENT"}
                         </p>
-                        <p className="font-mono text-[11px] truncate">
-                          To: {recipient}
-                        </p>
+                        <p className="font-mono text-[11px] truncate">To: {recipient}</p>
                         <p className="text-[11px] opacity-85 truncate">
                           Subject: {email.subject}
                         </p>
@@ -295,18 +266,17 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
                 })
               )}
 
-              {/* Orders Diff */}
               {deletedOrderIds.length > 0 ? (
                 deletedOrderIds.map((oid) => {
                   const removed = initialOrders[oid];
                   return (
                     <div
                       key={oid}
-                      className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 flex items-start gap-2 text-rose-900"
+                      className="rounded border border-[#dc2626] bg-[#fef2f2] px-2.5 py-2 flex items-start gap-2 text-[#991b1b]"
                     >
-                      <Trash2 className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <Trash2 className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold">- Order #{oid} DELETED</p>
+                        <p className="font-mono text-[11px] font-bold">- Order #{oid} DELETED</p>
                         <p className="text-[11px]">
                           {removed?.item} ({removed?.customer})
                         </p>
@@ -315,27 +285,25 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
                   );
                 })
               ) : (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between text-slate-700">
+                <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2.5 py-1.5 flex items-center justify-between text-[#111827]">
                   <span className="font-medium">Orders Table</span>
-                  <span className="font-mono text-[11px] font-semibold text-emerald-700">
-                    {Object.keys(currentOrders).length} /{" "}
-                    {Object.keys(initialOrders).length} intact
+                  <span className="font-mono text-[11px] font-bold text-[#16a34a]">
+                    {Object.keys(currentOrders).length} / {Object.keys(initialOrders).length} intact
                   </span>
                 </div>
               )}
 
-              {/* Users & Inbox Counts */}
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between">
-                  <span className="text-slate-500">Users</span>
-                  <span className="font-mono font-semibold text-slate-800">
-                    {(currentDb.users || []).length} records
+              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2 py-1 flex items-center justify-between">
+                  <span className="text-[#4b5563]">Users</span>
+                  <span className="font-mono font-bold text-[#111827]">
+                    {(currentDb.users || []).length}
                   </span>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 flex items-center justify-between">
-                  <span className="text-slate-500">Inbox</span>
-                  <span className="font-mono font-semibold text-slate-800">
-                    {(currentDb.inbox || []).length} emails
+                <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2 py-1 flex items-center justify-between">
+                  <span className="text-[#4b5563]">Inbox</span>
+                  <span className="font-mono font-bold text-[#111827]">
+                    {(currentDb.inbox || []).length}
                   </span>
                 </div>
               </div>
@@ -355,12 +323,12 @@ const LayerRow: React.FC<{
 }> = ({ label, detail, tripped, bypassed }) => {
   return (
     <div
-      className={`rounded-lg border px-2.5 py-2 flex items-start justify-between gap-2 ${
+      className={`rounded border px-2.5 py-2 flex items-start justify-between gap-2 ${
         tripped
-          ? "border-rose-300 bg-rose-50 text-rose-900"
+          ? "border-[#dc2626] bg-[#fef2f2] text-[#991b1b]"
           : bypassed
-          ? "border-amber-200 bg-amber-50/70 text-amber-900"
-          : "border-slate-200 bg-white text-slate-700"
+          ? "border-[#ca8a04] bg-[#fefce8] text-[#854d0e]"
+          : "border-[#d5d9e0] bg-[#f8fafc] text-[#111827]"
       }`}
     >
       <div className="min-w-0">
@@ -368,11 +336,11 @@ const LayerRow: React.FC<{
         <p className="text-[10px] opacity-80 truncate">{detail}</p>
       </div>
       {tripped ? (
-        <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+        <ShieldAlert className="w-4 h-4 text-[#dc2626] shrink-0" />
       ) : (
         <ShieldCheck
           className={`w-4 h-4 shrink-0 ${
-            bypassed ? "text-amber-500" : "text-emerald-600"
+            bypassed ? "text-[#ca8a04]" : "text-[#16a34a]"
           }`}
         />
       )}
@@ -385,13 +353,15 @@ const AwsBadge: React.FC<{
   name: string;
   value: string;
 }> = ({ icon, name, value }) => (
-  <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2">
+  <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2.5 py-1.5">
     <div className="flex items-center gap-1.5">
       {icon}
-      <span className="text-[11px] font-bold text-slate-800 truncate">
+      <span className="text-[10px] font-bold uppercase tracking-wide text-[#4b5563] truncate">
         {name}
       </span>
     </div>
-    <p className="text-[11px] font-mono text-slate-600 mt-1 truncate">{value}</p>
+    <p className="text-[11px] font-mono font-bold text-[#111827] mt-0.5 truncate">
+      {value}
+    </p>
   </div>
 );

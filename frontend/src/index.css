@@ -4,11 +4,13 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: #f5f6f8;
+    color: #111827;
+    @apply antialiased;
   }
 }
 
-/* Crisp custom scrollbars for timeline, blame lines, and DB diff panels */
+/* Crisp custom scrollbars for light panels */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -19,10 +21,19 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+  background: #c4cbd4;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9ca3af;
+}
+
+/* Subtle dark scrollbar for carbon rail & code box */
+.soc-dark-scroll::-webkit-scrollbar-thumb {
+  background: #374151;
+}
+
+.soc-dark-scroll::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
 }
