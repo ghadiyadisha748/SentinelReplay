@@ -2,38 +2,246 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --font-display: "Red Hat Display", "Montserrat", system-ui, sans-serif;
+  --font-cmd: "Montserrat", "Inter", system-ui, sans-serif;
+  --font-log: "Inter", system-ui, -apple-system, sans-serif;
+  --radius: 3px;
+  --radius-lg: 4px;
+}
+
+/* Carbon SOC — Dark Theme */
+[data-theme="dark"] {
+  --bg: #0f1216;
+  --bg-alt: #14181f;
+  --surface: #161b22;
+  --surface-2: #1c222b;
+  --header-bg: #0b0e12;
+  --border: #262e39;
+  --border-strong: #394454;
+
+  --fg: #f0f3f7;
+  --fg-muted: #a3adbc;
+  --fg-subtle: #737e8f;
+
+  --accent: #f0ab00;
+  --accent-hover: #d89600;
+  --accent-fg: #111317;
+  --accent-soft: #262011;
+
+  --danger: #ff6b6b;
+  --danger-soft: #2b1517;
+  --danger-bd: #6b292e;
+  --danger-btn: #b91c1c;
+
+  --safe: #3fb97a;
+  --safe-soft: #11241b;
+  --safe-bd: #24573e;
+  --safe-btn: #157347;
+
+  --warn: #f0ab00;
+  --warn-soft: #261f10;
+  --warn-bd: #5e4818;
+
+  --code-bg: #0a0d11;
+  --code-fg: #e6ebf2;
+  --code-muted: #6c7788;
+  --code-hover: #131820;
+  --code-poison-bg: rgba(220, 38, 38, 0.22);
+  --code-poison-fg: #ffd5d2;
+  --code-reason-fg: #fda4a4;
+
+  --toggle-bg: #151921;
+  --ctrl-bg: #14181f;
+  --ctrl-bd: #2e3642;
+  --ctrl-fg: #c9d1dc;
+  --scroll-thumb: #313a48;
+  --scroll-hover: #465265;
+}
+
+/* Carbon SOC — White / Daylight Theme */
+[data-theme="light"] {
+  --bg: #ffffff;
+  --bg-alt: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --header-bg: #ffffff;
+  --border: #d8dce3;
+  --border-strong: #b6bdc9;
+
+  --fg: #111418;
+  --fg-muted: #4a5568;
+  --fg-subtle: #647082;
+
+  --accent: #c77700;
+  --accent-hover: #a86400;
+  --accent-fg: #ffffff;
+  --accent-soft: #fff6e6;
+
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-bd: #f3bcbc;
+  --danger-btn: #b91c1c;
+
+  --safe: #157347;
+  --safe-soft: #eff8f3;
+  --safe-bd: #b3dfc7;
+  --safe-btn: #157347;
+
+  --warn: #9a5b00;
+  --warn-soft: #fef8ec;
+  --warn-bd: #ecd09c;
+
+  --code-bg: #f6f7f9;
+  --code-fg: #171c24;
+  --code-muted: #7a8494;
+  --code-hover: #eceff3;
+  --code-poison-bg: #feeceb;
+  --code-poison-fg: #8a1616;
+  --code-reason-fg: #b91c1c;
+
+  --toggle-bg: #f1f3f6;
+  --ctrl-bg: #ffffff;
+  --ctrl-bd: #cbd2dc;
+  --ctrl-fg: #344054;
+  --scroll-thumb: #c4cbd4;
+  --scroll-hover: #9ca3af;
+}
+
 @layer base {
   body {
-    background-color: #f5f6f8;
-    color: #111827;
-    @apply antialiased;
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-log);
+    font-feature-settings: "cv02" 1, "cv03" 1, "cv04" 1, "tnum" 1;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Crisp custom scrollbars for light panels */
+/* Typography Helpers — Montserrat + Inter Hybrid */
+.sr-display {
+  font-family: var(--font-display);
+}
+.sr-cmd {
+  font-family: var(--font-cmd);
+}
+.sr-log {
+  font-family: var(--font-log);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reusable Badges & Buttons */
+.sr-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-cmd);
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.sr-tag-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-bd);
+  color: var(--danger);
+}
+.sr-tag-safe {
+  background: var(--safe-soft);
+  border-color: var(--safe-bd);
+  color: var(--safe);
+}
+.sr-tag-warn {
+  background: var(--warn-soft);
+  border-color: var(--warn-bd);
+  color: var(--warn);
+}
+
+.sr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--fg);
+  font-family: var(--font-cmd);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s, color 0.14s;
+}
+.sr-btn:hover:not(:disabled) {
+  border-color: var(--fg-muted);
+}
+.sr-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.sr-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.sr-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.sr-btn-safe {
+  background: var(--safe-btn);
+  border-color: var(--safe-btn);
+  color: #ffffff;
+}
+.sr-btn-safe:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.sr-btn-danger-outline {
+  background: transparent;
+  border-color: var(--danger-bd);
+  color: var(--danger);
+}
+.sr-btn-danger-outline:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+.sr-btn-sm {
+  padding: 6px 12px;
+  font-size: 11.5px;
+}
+
+.sr-shield {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  flex-shrink: 0;
+}
+
+/* Crisp theme-aware scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #c4cbd4;
+  background: var(--scroll-thumb);
   border-radius: 3px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-/* Subtle dark scrollbar for carbon rail & code box */
-.soc-dark-scroll::-webkit-scrollbar-thumb {
-  background: #374151;
-}
-
-.soc-dark-scroll::-webkit-scrollbar-thumb:hover {
-  background: #4b5563;
+  background: var(--scroll-hover);
 }

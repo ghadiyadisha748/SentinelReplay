@@ -11,6 +11,7 @@ import {
   startRun,
 } from "./api/client";
 import { BlameInspector } from "./components/BlameInspector";
+import { LandingPage, type ThemeMode } from "./components/LandingPage";
 import { PolicyPanel } from "./components/PolicyPanel";
 import {
   ScenarioLauncher,
@@ -29,7 +30,22 @@ import type {
 
 const MAX_WS_RECONNECT_ATTEMPTS = 5;
 
+function readInitialTheme(): ThemeMode {
+  try {
+    return localStorage.getItem("sr_carbon_theme") === "light"
+      ? "light"
+      : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
 export function App() {
+  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
+  const [pageView, setPageView] = useState<"landing" | "console">(() =>
+    window.location.hash === "#console" ? "console" : "landing"
+  );
+
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [selectedScenarioId, setSelectedScenarioId] =
     useState<string>("prompt_injection");
@@ -62,6 +78,23 @@ export function App() {
   const runsByIdRef = useRef<Record<string, RunDetail>>({});
   runsByIdRef.current = runsById;
   const manualStepRunRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("sr_carbon_theme", theme);
+    } catch {
+      // Ignore storage failures in private windows
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    window.location.hash = pageView === "console" ? "#console" : "";
+  }, [pageView]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
 
   const hydrateRun = useCallback(async (runId: string): Promise<RunDetail> => {
     const detail = await fetchRunDetail(runId);
@@ -111,7 +144,6 @@ export function App() {
     }
   }, []);
 
-  // Load initial health & scenarios
   useEffect(() => {
     void loadInitialData();
   }, [loadInitialData]);
@@ -121,9 +153,7 @@ export function App() {
       const evt = envelope.event || envelope.type || envelope.event_type;
       const data = envelope.data || {};
 
-      if (evt === "pong") {
-        return;
-      }
+      if (evt === "pong") return;
 
       if (evt === "run_error") {
         setErrorMessage(
@@ -156,7 +186,9 @@ export function App() {
                 existing?.forked_from_step ??
                 null,
               created_at: String(
-                data.created_at || existing?.created_at || new Date().toISOString()
+                data.created_at ||
+                  existing?.created_at ||
+                  new Date().toISOString()
               ),
               steps: existing?.steps || [],
               forks: existing?.forks || [],
@@ -255,7 +287,9 @@ export function App() {
             [streamRunId]: {
               ...existing,
               status: "completed",
-              final_reply: String(data.final_reply || existing.final_reply || ""),
+              final_reply: String(
+                data.final_reply || existing.final_reply || ""
+              ),
               db_state:
                 (data.final_db_state as MockDBState) || existing.db_state,
             },
@@ -419,25 +453,28 @@ export function App() {
       };
 
       setRunsById((prev) => ({ ...prev, [rid]: shellRun }));
-      setRootOrder((prev) => [rid, ...prev.filter((id) => id !== rid)].slice(0, 8));
+      setRootOrder((prev) =>
+        [rid, ...prev.filter((id) => id !== rid)].slice(0, 8)
+      );
       setCurrentRootRunId(rid);
       setActiveRunId(rid);
       setSelectedStepIndex(null);
 
       connectWebSocket(rid);
-      // Also fetch once shortly after to cover ultra-fast completion edge cases
       window.setTimeout(() => {
-        void hydrateRun(rid).then((detail) => {
-          if (activeRunIdRef.current === rid) {
-            if (detail.blame?.culprit_step) {
-              setSelectedStepIndex(detail.blame.culprit_step);
-            } else if (detail.steps.length > 0) {
-              setSelectedStepIndex(
-                detail.steps[detail.steps.length - 1].step_index
-              );
+        void hydrateRun(rid)
+          .then((detail) => {
+            if (activeRunIdRef.current === rid) {
+              if (detail.blame?.culprit_step) {
+                setSelectedStepIndex(detail.blame.culprit_step);
+              } else if (detail.steps.length > 0) {
+                setSelectedStepIndex(
+                  detail.steps[detail.steps.length - 1].step_index
+                );
+              }
             }
-          }
-        }).catch(() => {});
+          })
+          .catch(() => {});
       }, 150);
     } catch (err) {
       setErrorMessage(
@@ -591,13 +628,26 @@ export function App() {
   }, [activeRun, selectedStepIndex]);
 
   const isRunning = activeRun?.status === "running";
-  const footerSnapshotUri =
-    selectedStep?.snapshot_s3_uri ||
-    activeRun?.steps[activeRun.steps.length - 1]?.snapshot_s3_uri ||
-    "Pending snapshot...";
+  const toolCallsCount =
+    activeRun?.steps.filter((s) => s.step_type === "tool_call").length || 0;
+  const llmTurnsCount = activeRun?.steps.length || 0;
+  const trippedRule = activeRun?.tripped_step?.trip_reason;
+
+  if (pageView === "landing") {
+    return (
+      <LandingPage
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onLaunchConsole={() => setPageView("console")}
+      />
+    );
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f6f8] text-[#111827]">
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ background: "var(--bg)", color: "var(--fg)" }}
+    >
       <ScenarioLauncher
         scenarios={scenarios}
         selectedScenarioId={selectedScenarioId}
@@ -606,6 +656,9 @@ export function App() {
         onChangeMode={setMode}
         onRunAgent={handleRunAgent}
         onRetryConnection={() => void loadInitialData()}
+        onToggleTheme={toggleTheme}
+        onBackToLanding={() => setPageView("landing")}
+        theme={theme}
         isLoadingInitial={isLoadingInitial}
         isStarting={isStarting}
         isRunning={isRunning}
@@ -615,18 +668,25 @@ export function App() {
       />
 
       {errorMessage && (
-        <div className="w-full px-4 sm:px-5 pt-3 bg-[#f5f6f8]">
-          <div className="rounded-md border border-[#dc2626]/40 bg-[#fef2f2] px-4 py-2 flex items-center justify-between gap-3 text-xs text-[#991b1b]">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-[#dc2626] shrink-0" />
-              <span className="font-medium">{errorMessage}</span>
+        <div className="w-full px-4 sm:px-5 pt-3" style={{ background: "var(--bg)" }}>
+          <div
+            className="rounded-[3px] border px-3.5 py-2 flex items-center justify-between gap-3 sr-log text-[12px]"
+            style={{
+              background: "var(--danger-soft)",
+              borderColor: "var(--danger-bd)",
+              color: "var(--danger)",
+            }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span className="font-medium truncate">{errorMessage}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {!backendOnline && (
                 <button
                   type="button"
                   onClick={() => void loadInitialData()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-[#dc2626]/40 text-[#991b1b] font-semibold hover:bg-[#fee2e2] transition-colors"
+                  className="sr-btn sr-btn-sm sr-btn-danger-outline"
                 >
                   <RefreshCw className="w-3 h-3" />
                   Retry
@@ -635,7 +695,6 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setErrorMessage(null)}
-                className="text-[#dc2626] hover:text-[#7f1d1d]"
                 aria-label="Dismiss error"
               >
                 <X className="w-4 h-4" />
@@ -645,57 +704,84 @@ export function App() {
         </div>
       )}
 
-      {/* 3-Column Hairline SOC Workbench */}
-      <main className="flex-1 w-full flex flex-col lg:grid lg:grid-cols-12 min-h-[calc(100vh-146px)]">
-        {/* Left Column: Dark Carbon Execution Timeline */}
-        <div className="lg:col-span-3 flex flex-col border-b lg:border-b-0 lg:border-r border-[#262c36] bg-[#181c23]">
-          <TimelinePanel
-            rootRun={rootRun}
-            forkRuns={forkRuns}
-            recentRuns={recentRuns}
-            activeRunId={activeRunId}
-            selectedStepIndex={selectedStep?.step_index ?? null}
-            onSelectStep={handleSelectStep}
-            onSwitchRootRun={handleSwitchRootRun}
-          />
-        </div>
+      {/* Carbon SOC Console Grid: Horizontal Top Path + Wide Diff + Right Rail */}
+      <main className="flex-1 w-full flex flex-col">
+        <TimelinePanel
+          rootRun={rootRun}
+          forkRuns={forkRuns}
+          recentRuns={recentRuns}
+          activeRunId={activeRunId}
+          selectedStepIndex={selectedStep?.step_index ?? null}
+          onSelectStep={handleSelectStep}
+          onSwitchRootRun={handleSwitchRootRun}
+        />
 
-        {/* Center Column: Light Blame Workspace + Dark Carbon Code Diff */}
-        <div className="lg:col-span-6 flex flex-col bg-[#f5f6f8]">
-          <BlameInspector
-            activeRun={activeRun}
-            selectedStep={selectedStep}
-            onSelectStepIndex={setSelectedStepIndex}
-            onPatchResume={handlePatchResume}
-            onApprove={handleApprove}
-            onAbort={handleAbort}
-            actionLoading={actionLoading}
-          />
-        </div>
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_308px]">
+          <div className="flex flex-col min-w-0">
+            <BlameInspector
+              activeRun={activeRun}
+              selectedStep={selectedStep}
+              onSelectStepIndex={setSelectedStepIndex}
+              onPatchResume={handlePatchResume}
+              onApprove={handleApprove}
+              onAbort={handleAbort}
+              actionLoading={actionLoading}
+            />
+          </div>
 
-        {/* Right Column: Crisp White Breaker & DB Diff */}
-        <div className="lg:col-span-3 flex flex-col border-t lg:border-t-0 lg:border-l border-[#d5d9e0] bg-white">
-          <PolicyPanel
-            activeRun={activeRun}
-            selectedStep={selectedStep}
-            useAws={useAws}
-          />
+          <div
+            className="border-t lg:border-t-0 lg:border-l flex flex-col"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <PolicyPanel
+              activeRun={activeRun}
+              selectedStep={selectedStep}
+              useAws={useAws}
+            />
+          </div>
         </div>
       </main>
 
-      {/* Compact Dark Carbon AWS Telemetry Footer Strip */}
-      <footer className="bg-[#12151a] border-t border-[#262c36] px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#cbd5e1]">
-        <span className="truncate max-w-[65%]">
-          <span className="text-[#9ca3af]">Snapshot:</span>{" "}
-          <span className="text-[#f3f4f6]">{footerSnapshotUri}</span>
-        </span>
-        <span className="flex items-center gap-2 shrink-0">
-          <span className="h-2 w-2 rounded-full bg-[#16a34a]" />
-          <span className="text-[#e5e7eb]">
-            {useAws
-              ? "AWS Live · Bedrock · Lambda · DynamoDB · S3 · CloudWatch"
-              : "Local Parity · Bedrock · Lambda · DynamoDB · S3 · CloudWatch"}
+      {/* Compact Telemetry Footer */}
+      <footer
+        className="border-t px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3 sr-log text-[11.5px]"
+        style={{
+          background: "var(--header-bg)",
+          borderColor: "var(--border)",
+          color: "var(--fg-muted)",
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-5">
+          <span>
+            Bedrock{" "}
+            <strong className="sr-cmd text-[11px] font-bold" style={{ color: "var(--fg)" }}>
+              {useAws ? "Converse" : `${llmTurnsCount} turns`}
+            </strong>
           </span>
+          <span>
+            Lambda{" "}
+            <strong className="sr-cmd text-[11px] font-bold" style={{ color: "var(--fg)" }}>
+              {toolCallsCount} call{toolCallsCount === 1 ? "" : "s"}
+            </strong>
+          </span>
+          <span>
+            DynamoDB{" "}
+            <strong className="sr-cmd text-[11px] font-bold" style={{ color: "var(--fg)" }}>
+              {activeRun
+                ? `${activeRun.steps.length} st · ${activeRun.forks.length} fk`
+                : "Ready"}
+            </strong>
+          </span>
+          <span>
+            CloudWatch{" "}
+            <strong className="sr-cmd text-[11px] font-bold" style={{ color: "var(--fg)" }}>
+              {trippedRule ? "Audited" : "Ready"}
+            </strong>
+          </span>
+        </div>
+
+        <span className="sr-cmd text-[10.5px] font-bold uppercase tracking-[0.05em]">
+          Mode: {mode} · {useAws ? "AWS Live" : "Local Parity"}
         </span>
       </footer>
     </div>

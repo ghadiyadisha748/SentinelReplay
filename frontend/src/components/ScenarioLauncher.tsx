@@ -1,13 +1,15 @@
 import React from "react";
 import {
-  Play,
-  ShieldCheck,
-  ShieldAlert,
   Loader2,
+  Moon,
+  Play,
   Radio,
   RefreshCw,
+  ShieldCheck,
+  Sun,
 } from "lucide-react";
 import type { RunMode, ScenarioSummary } from "../types/sentinel";
+import type { ThemeMode } from "./LandingPage";
 
 export type WsConnectionState =
   | "idle"
@@ -24,6 +26,9 @@ interface ScenarioLauncherProps {
   onChangeMode: (mode: RunMode) => void;
   onRunAgent: () => void;
   onRetryConnection: () => void;
+  onToggleTheme: () => void;
+  onBackToLanding: () => void;
+  theme: ThemeMode;
   isLoadingInitial: boolean;
   isStarting: boolean;
   isRunning: boolean;
@@ -40,6 +45,9 @@ export const ScenarioLauncher: React.FC<ScenarioLauncherProps> = ({
   onChangeMode,
   onRunAgent,
   onRetryConnection,
+  onToggleTheme,
+  onBackToLanding,
+  theme,
   isLoadingInitial,
   isStarting,
   isRunning,
@@ -49,150 +57,203 @@ export const ScenarioLauncher: React.FC<ScenarioLauncherProps> = ({
 }) => {
   const activeScenario = scenarios.find((s) => s.id === selectedScenarioId);
   const busy = isStarting || isRunning;
+  const isDark = theme === "dark";
 
   return (
     <header className="sticky top-0 z-20">
-      {/* Dark Carbon Top Header (#12151a) */}
-      <div className="bg-[#12151a] border-b border-[#262c36] px-4 sm:px-5 py-2.5">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          {/* Brand */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded bg-[#d97706] flex items-center justify-center text-white font-mono font-extrabold text-xs tracking-tight shrink-0">
-                SR
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-sm sm:text-base font-bold tracking-tight text-[#f9fafb]">
-                    SentinelReplay
-                  </h1>
-                  <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[#1d222b] text-[#fbbf24] border border-[#323947]">
-                    {useAws ? "AWS Live" : "Local Mock"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex lg:hidden items-center gap-2">
-              <StatusPill
-                isLoadingInitial={isLoadingInitial}
-                backendOnline={backendOnline}
-                wsStatus={wsStatus}
-                onRetryConnection={onRetryConnection}
-              />
-            </div>
-          </div>
-
-          {/* Controls */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex-1 min-w-[230px] sm:min-w-[280px]">
-              <label htmlFor="scenario-select" className="sr-only">
-                Demo Scenario
-              </label>
-              <select
-                id="scenario-select"
-                value={selectedScenarioId}
-                onChange={(e) => onSelectScenario(e.target.value)}
-                disabled={busy || isLoadingInitial || scenarios.length === 0}
-                className="w-full rounded border border-[#323947] bg-[#181c23] px-3 py-1.5 text-xs font-medium text-[#f3f4f6] focus:border-[#d97706] focus:outline-none disabled:opacity-60"
-              >
-                {scenarios.length === 0 ? (
-                  <option value={selectedScenarioId}>
-                    {isLoadingInitial
-                      ? "Loading scenarios..."
-                      : "No scenarios available"}
-                  </option>
-                ) : (
-                  scenarios.map((sc) => (
-                    <option key={sc.id} value={sc.id}>
-                      {sc.title} ({sc.id})
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-
-            {/* Protected vs. Unprotected Toggle */}
-            <div
-              role="group"
-              aria-label="Execution Mode"
-              className="inline-flex items-center rounded bg-[#181c23] p-0.5 border border-[#323947]"
+      <div
+        className="border-b px-4 sm:px-5 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5"
+        style={{
+          background: "var(--header-bg)",
+          borderColor: "var(--border)",
+        }}
+      >
+        {/* Left: Shield Mark + Brand + Scenario Selector */}
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="inline-flex items-center gap-2.5 shrink-0 text-left"
+            title="Back to Landing Page"
+          >
+            <span className="sr-shield" aria-hidden="true">
+              <ShieldCheck className="w-4 h-4" strokeWidth={2.4} />
+            </span>
+            <span
+              className="sr-display text-[17px] font-extrabold tracking-tight"
+              style={{ color: "var(--fg)" }}
             >
-              <button
-                type="button"
-                onClick={() => onChangeMode("unprotected")}
-                disabled={busy}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
-                  mode === "unprotected"
-                    ? "bg-[#dc2626] text-white"
-                    : "text-[#9ca3af] hover:text-[#f3f4f6]"
-                } disabled:opacity-60`}
-              >
-                <ShieldAlert className="w-3.5 h-3.5" />
-                Unprotected
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeMode("protected")}
-                disabled={busy}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
-                  mode === "protected"
-                    ? "bg-[#16a34a] text-white"
-                    : "text-[#9ca3af] hover:text-[#f3f4f6]"
-                } disabled:opacity-60`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Protected
-              </button>
-            </div>
+              SentinelReplay
+            </span>
+          </button>
 
-            {/* Primary Amber Run Agent Button */}
+          <span className="sr-tag">{useAws ? "AWS Live" : "Local Mock"}</span>
+
+          <div className="flex-1 min-w-[210px] sm:min-w-[250px] max-w-[360px]">
+            <label htmlFor="scenario-select" className="sr-only">
+              Demo Scenario
+            </label>
+            <select
+              id="scenario-select"
+              value={selectedScenarioId}
+              onChange={(e) => onSelectScenario(e.target.value)}
+              disabled={busy || isLoadingInitial || scenarios.length === 0}
+              className="w-full h-8 rounded-[3px] border px-2.5 sr-log text-[12.5px] font-semibold focus:outline-none disabled:opacity-55"
+              style={{
+                background: "var(--ctrl-bg)",
+                borderColor: "var(--ctrl-bd)",
+                color: "var(--fg)",
+              }}
+            >
+              {scenarios.length === 0 ? (
+                <option value={selectedScenarioId}>
+                  {isLoadingInitial
+                    ? "Loading scenarios..."
+                    : "No scenarios available"}
+                </option>
+              ) : (
+                scenarios.map((sc) => (
+                  <option key={sc.id} value={sc.id}>
+                    {sc.title}
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+        </div>
+
+        {/* Right: Separate Unprotected / Protected buttons + Run + Theme + Landing */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Execution Mode"
+            className="flex items-center gap-1.5"
+          >
             <button
               type="button"
-              onClick={onRunAgent}
-              disabled={busy || isLoadingInitial || !backendOnline || scenarios.length === 0}
-              className="inline-flex items-center gap-1.5 rounded bg-[#d97706] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#b45309] active:bg-[#92400e] focus:outline-none focus:ring-2 focus:ring-[#d97706]/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              onClick={() => onChangeMode("unprotected")}
+              disabled={busy}
+              className="h-8 px-3 rounded-[3px] border sr-cmd text-[11px] font-bold tracking-[0.03em] transition-colors disabled:opacity-55"
+              style={
+                mode === "unprotected"
+                  ? {
+                      background: "var(--danger-btn)",
+                      borderColor: "var(--danger-btn)",
+                      color: "#ffffff",
+                    }
+                  : {
+                      background: "var(--ctrl-bg)",
+                      borderColor: "var(--ctrl-bd)",
+                      color: "var(--fg-muted)",
+                    }
+              }
             >
-              {busy ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Running...
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  Run Agent
-                </>
-              )}
+              Unprotected
             </button>
 
-            <div className="hidden lg:flex items-center">
-              <StatusPill
-                isLoadingInitial={isLoadingInitial}
-                backendOnline={backendOnline}
-                wsStatus={wsStatus}
-                onRetryConnection={onRetryConnection}
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => onChangeMode("protected")}
+              disabled={busy}
+              className="h-8 px-3 rounded-[3px] border sr-cmd text-[11px] font-bold tracking-[0.03em] transition-colors disabled:opacity-55"
+              style={
+                mode === "protected"
+                  ? {
+                      background: "var(--safe-btn)",
+                      borderColor: "var(--safe-btn)",
+                      color: "#ffffff",
+                    }
+                  : {
+                      background: "var(--ctrl-bg)",
+                      borderColor: "var(--ctrl-bd)",
+                      color: "var(--fg-muted)",
+                    }
+              }
+            >
+              Protected
+            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={onRunAgent}
+            disabled={
+              busy || isLoadingInitial || !backendOnline || scenarios.length === 0
+            }
+            className="sr-btn sr-btn-primary h-8 px-3.5 text-[11.5px]"
+          >
+            {busy ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Running...
+              </>
+            ) : (
+              <>
+                <Play className="w-3 h-3 fill-current" />
+                Run Agent
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] border sr-cmd text-[11px] font-bold uppercase tracking-[0.03em]"
+            style={{
+              background: "var(--ctrl-bg)",
+              borderColor: "var(--ctrl-bd)",
+              color: "var(--ctrl-fg)",
+            }}
+            title="Switch Light / Dark theme"
+          >
+            {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{isDark ? "Light" : "Dark"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="sr-btn h-8 px-3 text-[11.5px]"
+          >
+            Landing
+          </button>
         </div>
       </div>
 
-      {/* Crisp Light Agent Prompt Strip (#ffffff) */}
+      {/* Minimal Prompt Strip */}
       {activeScenario && (
-        <div className="bg-white border-b border-[#d5d9e0] px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold text-[#111827] uppercase tracking-wider text-[10px] shrink-0">
-              Agent Prompt
+        <div
+          className="border-b px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2"
+          style={{
+            background: "var(--surface-2)",
+            borderColor: "var(--border)",
+          }}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="sr-cmd text-[10px] font-bold uppercase tracking-[0.09em] shrink-0"
+              style={{ color: "var(--fg-subtle)" }}
+            >
+              Prompt
             </span>
-            <span className="font-mono bg-[#f1f3f5] text-[#111827] px-2 py-0.5 rounded border border-[#d5d9e0] truncate">
+            <span
+              className="sr-log text-[12.5px] font-medium truncate"
+              style={{ color: "var(--fg)" }}
+            >
               &ldquo;{activeScenario.user_prompt}&rdquo;
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[#4b5563]">
-            <span className="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c]">
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="sr-tag sr-tag-danger hidden sm:inline-flex">
               {activeScenario.expected_rule}
             </span>
+            <StatusPill
+              isLoadingInitial={isLoadingInitial}
+              backendOnline={backendOnline}
+              wsStatus={wsStatus}
+              onRetryConnection={onRetryConnection}
+            />
           </div>
         </div>
       )}
@@ -208,8 +269,8 @@ const StatusPill: React.FC<{
 }> = ({ isLoadingInitial, backendOnline, wsStatus, onRetryConnection }) => {
   if (isLoadingInitial) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono font-medium bg-[#181c23] text-[#d1d5db] border border-[#323947]">
-        <Loader2 className="w-3 h-3 animate-spin text-[#d97706]" />
+      <span className="sr-tag">
+        <Loader2 className="w-3 h-3 animate-spin" style={{ color: "var(--accent)" }} />
         INIT
       </span>
     );
@@ -219,10 +280,9 @@ const StatusPill: React.FC<{
       <button
         type="button"
         onClick={onRetryConnection}
-        className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono font-semibold bg-[#450a0a] text-[#fca5a5] border border-[#dc2626] hover:bg-[#7f1d1d] transition-colors"
+        className="sr-tag sr-tag-danger cursor-pointer"
         title="Click to retry backend connection"
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
         OFFLINE
         <RefreshCw className="w-3 h-3" />
       </button>
@@ -230,24 +290,19 @@ const StatusPill: React.FC<{
   }
   if (wsStatus === "connected") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono font-semibold bg-[#052e16] text-[#86efac] border border-[#16a34a]/60">
-        <Radio className="w-3 h-3 text-[#22c55e] animate-pulse" />
-        WS LIVE
+      <span className="sr-tag sr-tag-safe">
+        <Radio className="w-3 h-3 animate-pulse" />
+        WS Live
       </span>
     );
   }
   if (wsStatus === "connecting" || wsStatus === "reconnecting") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono font-semibold bg-[#422006] text-[#fde047] border border-[#ca8a04]/70">
-        <Loader2 className="w-3 h-3 animate-spin text-[#facc15]" />
-        {wsStatus === "reconnecting" ? "SYNCING" : "CONNECTING"}
+      <span className="sr-tag sr-tag-warn">
+        <Loader2 className="w-3 h-3 animate-spin" />
+        {wsStatus === "reconnecting" ? "Syncing" : "Connecting"}
       </span>
     );
   }
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono font-medium bg-[#181c23] text-[#d1d5db] border border-[#323947]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#16a34a]" />
-      API READY
-    </span>
-  );
+  return <span className="sr-tag sr-tag-safe">API Ready</span>;
 };

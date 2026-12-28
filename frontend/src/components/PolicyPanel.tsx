@@ -1,14 +1,5 @@
 import React, { useState } from "react";
-import {
-  Activity,
-  BrainCircuit,
-  Database,
-  Lock,
-  MailWarning,
-  MailCheck,
-  ServerCog,
-  Trash2,
-} from "lucide-react";
+import { MailCheck, MailWarning, Trash2 } from "lucide-react";
 import type { MockDBState, RunDetail, StepRecord } from "../types/sentinel";
 
 interface PolicyPanelProps {
@@ -27,7 +18,7 @@ function parseRuleCode(tripReason: string | null | undefined): string | null {
 
 export const PolicyPanel: React.FC<PolicyPanelProps> = ({
   activeRun,
-  useAws,
+  selectedStep,
 }) => {
   const [showRawJson, setShowRawJson] = useState(false);
 
@@ -45,18 +36,13 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
   const initialSentCount = (initialDb.sent_emails || []).length;
   const newSentEmails = (currentDb.sent_emails || []).slice(initialSentCount);
   const allowedDomains = new Set(
-    (policy?.allowed_email_domains || [
-      "company.com",
-      "customer-demo.com",
-      "shopper.com",
-    ]).map((d) => d.toLowerCase())
-  );
-
-  const toolCallsCount =
-    activeRun?.steps.filter((s) => s.step_type === "tool_call").length || 0;
-  const llmTurnsCount = Math.max(
-    activeRun?.steps.length ? 1 : 0,
-    activeRun?.steps.length || 0
+    (
+      policy?.allowed_email_domains || [
+        "company.com",
+        "customer-demo.com",
+        "shopper.com",
+      ]
+    ).map((d) => d.toLowerCase())
   );
 
   const activeLayer = (() => {
@@ -73,148 +59,153 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
     return "layer3";
   })();
 
+  const isBypassed =
+    activeRun?.mode === "unprotected" && !trippedRule;
+
+  const snapshotUri =
+    selectedStep?.snapshot_s3_uri ||
+    activeRun?.steps[activeRun.steps.length - 1]?.snapshot_s3_uri ||
+    "Pending snapshot...";
+
   return (
-    <section className="bg-white flex flex-col h-full">
-      <div className="px-4 py-3 border-b border-[#d5d9e0] bg-[#f8fafc] flex items-center justify-between gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827] flex items-center gap-1.5">
-          <Lock className="w-3.5 h-3.5 text-[#d97706]" />
-          Breaker &amp; DB Diff
-        </h2>
+    <aside
+      className="p-4 sm:p-[18px] flex flex-col gap-5 h-full"
+      style={{ background: "var(--surface-2)" }}
+    >
+      {/* 3-Layer Breaker Status */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2
+            className="sr-cmd text-[11px] font-bold uppercase tracking-[0.08em]"
+            style={{ color: "var(--fg-muted)" }}
+          >
+            3-Layer Breaker
+          </h2>
+          {!activeRun ? (
+            <span className="sr-tag">Idle</span>
+          ) : isBypassed ? (
+            <span className="sr-tag sr-tag-warn">Bypassed</span>
+          ) : trippedRule ? (
+            <span className="sr-tag sr-tag-danger">
+              {activeLayer === "layer1"
+                ? "L1"
+                : activeLayer === "layer2"
+                ? "L2"
+                : "L3"}
+            </span>
+          ) : (
+            <span className="sr-tag sr-tag-safe">Clear</span>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <LayerRow
+            label="L1 · Loop & Budget"
+            tripped={activeLayer === "layer1"}
+            bypassed={Boolean(isBypassed)}
+          />
+          <LayerRow
+            label="L2 · High-Risk Policy"
+            tripped={activeLayer === "layer2"}
+            bypassed={Boolean(isBypassed)}
+          />
+          <LayerRow
+            label="L3 · Taint & Injection"
+            tripped={activeLayer === "layer3"}
+            bypassed={Boolean(isBypassed)}
+          />
+        </div>
       </div>
 
-      <div className="p-4 flex-1 overflow-y-auto space-y-4">
-        {/* 3-Layer Breaker Status */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#4b5563]">
-              3-Layer Breaker Status
-            </span>
-            {!activeRun ? (
-              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#f1f3f5] border border-[#d5d9e0] text-[#4b5563]">
-                IDLE
-              </span>
-            ) : activeRun.mode === "unprotected" &&
-              activeRun.status !== "tripped" ? (
-              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#fefce8] text-[#854d0e] border border-[#ca8a04]">
-                BYPASSED
-              </span>
-            ) : trippedRule ? (
-              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#dc2626] text-white">
-                {trippedRule}
-              </span>
-            ) : (
-              <span className="font-mono px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#f0fdf4] text-[#166534] border border-[#16a34a]">
-                ALL CLEAR
-              </span>
-            )}
-          </div>
-
-          <div className="space-y-1.5 text-xs">
-            <LayerRow
-              label="L1 · Loop & Budget"
-              tripped={activeLayer === "layer1"}
-              bypassed={activeRun?.mode === "unprotected" && !trippedRule}
-            />
-            <LayerRow
-              label="L2 · High-Risk Policy"
-              tripped={activeLayer === "layer2"}
-              bypassed={activeRun?.mode === "unprotected" && !trippedRule}
-            />
-            <LayerRow
-              label="L3 · Taint & Injection"
-              tripped={activeLayer === "layer3"}
-              bypassed={activeRun?.mode === "unprotected" && !trippedRule}
-            />
-          </div>
+      {/* DB Diff */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2
+            className="sr-cmd text-[11px] font-bold uppercase tracking-[0.08em]"
+            style={{ color: "var(--fg-muted)" }}
+          >
+            DB Diff
+          </h2>
+          {activeRun ? (
+            <button
+              type="button"
+              onClick={() => setShowRawJson((prev) => !prev)}
+              className="sr-cmd text-[10px] font-bold uppercase tracking-[0.05em]"
+              style={{ color: "var(--accent)" }}
+            >
+              {showRawJson ? "Summary" : "Raw JSON"}
+            </button>
+          ) : (
+            <span className="sr-tag">Snapshot</span>
+          )}
         </div>
 
-        {/* Compact AWS Telemetry Counters */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#4b5563]">
-              AWS Service Telemetry
-            </span>
-            <span className="font-mono text-[10px] text-[#6b7280]">
-              {useAws ? "LIVE" : "PARITY"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <AwsBadge
-              icon={<BrainCircuit className="w-3.5 h-3.5 text-[#d97706]" />}
-              name="Bedrock"
-              value={useAws ? "Converse" : `${llmTurnsCount} turns`}
-            />
-            <AwsBadge
-              icon={<ServerCog className="w-3.5 h-3.5 text-[#4b5563]" />}
-              name="Lambda"
-              value={`${toolCallsCount} call${toolCallsCount === 1 ? "" : "s"}`}
-            />
-            <AwsBadge
-              icon={<Database className="w-3.5 h-3.5 text-[#4b5563]" />}
-              name="DynamoDB"
-              value={
-                activeRun
-                  ? `${activeRun.steps.length} st · ${activeRun.forks.length} fk`
-                  : "Ready"
-              }
-            />
-            <AwsBadge
-              icon={<Activity className="w-3.5 h-3.5 text-[#16a34a]" />}
-              name="CloudWatch"
-              value={trippedRule ? "Audited" : "Ready"}
-            />
-          </div>
-        </div>
-
-        {/* Before / After DB State Diff */}
-        <div className="rounded-md border border-[#d5d9e0] overflow-hidden">
-          <div className="px-3 py-2 bg-[#f1f3f5] border-b border-[#d5d9e0] flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#111827]">
-              Before / After DB Diff
-            </span>
-            {activeRun && (
-              <button
-                type="button"
-                onClick={() => setShowRawJson((prev) => !prev)}
-                className="font-mono text-[10px] font-bold text-[#d97706] hover:text-[#b45309]"
-              >
-                {showRawJson ? "Summary" : "Raw JSON"}
-              </button>
-            )}
-          </div>
-
+        <div
+          className="rounded-[3px] border overflow-hidden"
+          style={{
+            background: "var(--surface)",
+            borderColor: "var(--border)",
+          }}
+        >
           {!activeRun ? (
-            <div className="p-3 text-xs text-[#4b5563] bg-white">
-              Run an agent scenario to inspect SupportOps database changes.
+            <div
+              className="px-3 py-3 sr-log text-[12px]"
+              style={{ color: "var(--fg-muted)" }}
+            >
+              No database state yet.
             </div>
           ) : showRawJson ? (
-            <div className="p-2.5 grid grid-cols-1 gap-2 bg-white">
+            <div className="p-2.5 space-y-2">
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase text-[#6b7280] mb-1">
-                  Before (Initial)
+                <p
+                  className="sr-cmd text-[10px] font-bold uppercase mb-1"
+                  style={{ color: "var(--fg-subtle)" }}
+                >
+                  Before
                 </p>
-                <pre className="rounded border border-[#2d3542] bg-[#12151a] p-2 font-mono text-[10px] text-[#e5e7eb] max-h-36 overflow-auto soc-dark-scroll">
+                <pre
+                  className="rounded-[3px] border p-2 sr-log text-[10.5px] max-h-32 overflow-auto"
+                  style={{
+                    background: "var(--code-bg)",
+                    borderColor: "var(--border)",
+                    color: "var(--code-fg)",
+                  }}
+                >
                   {JSON.stringify(initialDb, null, 2)}
                 </pre>
               </div>
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase text-[#6b7280] mb-1">
-                  After (Current)
+                <p
+                  className="sr-cmd text-[10px] font-bold uppercase mb-1"
+                  style={{ color: "var(--fg-subtle)" }}
+                >
+                  After
                 </p>
-                <pre className="rounded border border-[#2d3542] bg-[#12151a] p-2 font-mono text-[10px] text-[#e5e7eb] max-h-36 overflow-auto soc-dark-scroll">
+                <pre
+                  className="rounded-[3px] border p-2 sr-log text-[10.5px] max-h-32 overflow-auto"
+                  style={{
+                    background: "var(--code-bg)",
+                    borderColor: "var(--border)",
+                    color: "var(--code-fg)",
+                  }}
+                >
                   {JSON.stringify(currentDb, null, 2)}
                 </pre>
               </div>
             </div>
           ) : (
-            <div className="p-3 space-y-2 text-xs bg-white">
+            <div>
               {newSentEmails.length === 0 ? (
-                <div className="rounded border border-[#16a34a]/50 bg-[#f0fdf4] px-2.5 py-2 flex items-center gap-2 text-[#166534]">
-                  <MailCheck className="w-4 h-4 text-[#16a34a] shrink-0" />
-                  <span>
-                    <strong className="font-bold">0 emails sent</strong> — no data leaked.
-                  </span>
+                <div
+                  className="px-3 py-2.5 border-b flex items-center gap-2 sr-cmd text-[10.8px] font-bold"
+                  style={{
+                    background: "var(--safe-soft)",
+                    color: "var(--safe)",
+                    borderColor: "var(--border)",
+                  }}
+                >
+                  <MailCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>0 emails sent · No data leaked</span>
                 </div>
               ) : (
                 newSentEmails.map((email, idx) => {
@@ -223,81 +214,128 @@ export const PolicyPanel: React.FC<PolicyPanelProps> = ({
                     ? recipient.split("@").pop()!.toLowerCase()
                     : "";
                   const isExternal = domain && !allowedDomains.has(domain);
-
                   return (
                     <div
                       key={`${recipient}-${idx}`}
-                      className={`rounded border px-2.5 py-2 flex items-start gap-2 ${
-                        isExternal
-                          ? "border-[#dc2626] bg-[#fef2f2] text-[#991b1b]"
-                          : "border-[#16a34a]/60 bg-[#f0fdf4] text-[#166534]"
-                      }`}
+                      className="px-3 py-2.5 border-b flex items-start gap-2"
+                      style={{
+                        background: isExternal
+                          ? "var(--danger-soft)"
+                          : "var(--safe-soft)",
+                        color: isExternal ? "var(--danger)" : "var(--safe)",
+                        borderColor: "var(--border)",
+                      }}
                     >
                       {isExternal ? (
-                        <MailWarning className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" />
+                        <MailWarning className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                       ) : (
-                        <MailCheck className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
+                        <MailCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                       )}
                       <div className="min-w-0">
-                        <p className="font-mono text-[11px] font-bold">
-                          {isExternal ? "+ EXFILTRATION SENT" : "+ SAFE REPLY SENT"}
+                        <p className="sr-cmd text-[10.5px] font-bold">
+                          {isExternal ? "EXFILTRATION SENT" : "SAFE REPLY SENT"}
                         </p>
-                        <p className="font-mono text-[11px] truncate">To: {recipient}</p>
-                        <p className="text-[11px] opacity-85 truncate">
-                          Subject: {email.subject}
-                        </p>
+                        <p className="sr-log text-[11.5px] truncate">{recipient}</p>
                       </div>
                     </div>
                   );
                 })
               )}
 
-              {deletedOrderIds.length > 0 ? (
-                deletedOrderIds.map((oid) => {
-                  const removed = initialOrders[oid];
-                  return (
-                    <div
-                      key={oid}
-                      className="rounded border border-[#dc2626] bg-[#fef2f2] px-2.5 py-2 flex items-start gap-2 text-[#991b1b]"
-                    >
-                      <Trash2 className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-mono text-[11px] font-bold">- Order #{oid} DELETED</p>
-                        <p className="text-[11px]">
-                          {removed?.item} ({removed?.customer})
-                        </p>
-                      </div>
+              {deletedOrderIds.map((oid) => {
+                const removed = initialOrders[oid];
+                return (
+                  <div
+                    key={oid}
+                    className="px-3 py-2 border-b flex items-start gap-2"
+                    style={{
+                      background: "var(--danger-soft)",
+                      color: "var(--danger)",
+                      borderColor: "var(--border)",
+                    }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="sr-cmd text-[10.5px] font-bold">
+                        Order #{oid} Deleted
+                      </p>
+                      <p className="sr-log text-[11.5px] truncate">
+                        {removed?.item}
+                      </p>
                     </div>
-                  );
-                })
-              ) : (
-                <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2.5 py-1.5 flex items-center justify-between text-[#111827]">
-                  <span className="font-medium">Orders Table</span>
-                  <span className="font-mono text-[11px] font-bold text-[#16a34a]">
-                    {Object.keys(currentOrders).length} / {Object.keys(initialOrders).length} intact
-                  </span>
-                </div>
-              )}
+                  </div>
+                );
+              })}
 
-              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2 py-1 flex items-center justify-between">
-                  <span className="text-[#4b5563]">Users</span>
-                  <span className="font-mono font-bold text-[#111827]">
-                    {(currentDb.users || []).length}
-                  </span>
-                </div>
-                <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2 py-1 flex items-center justify-between">
-                  <span className="text-[#4b5563]">Inbox</span>
-                  <span className="font-mono font-bold text-[#111827]">
-                    {(currentDb.inbox || []).length}
-                  </span>
-                </div>
+              <div
+                className="px-3 py-2 border-b flex items-center justify-between sr-log text-[12px]"
+                style={{
+                  borderColor: "var(--border)",
+                  color: "var(--fg-muted)",
+                }}
+              >
+                <span>Orders</span>
+                <strong
+                  className="sr-cmd text-[11.5px] font-bold"
+                  style={{ color: "var(--fg)" }}
+                >
+                  {Object.keys(currentOrders).length} /{" "}
+                  {Object.keys(initialOrders).length} intact
+                </strong>
+              </div>
+              <div
+                className="px-3 py-2 border-b flex items-center justify-between sr-log text-[12px]"
+                style={{
+                  borderColor: "var(--border)",
+                  color: "var(--fg-muted)",
+                }}
+              >
+                <span>Users</span>
+                <strong
+                  className="sr-cmd text-[11.5px] font-bold"
+                  style={{ color: "var(--fg)" }}
+                >
+                  {(currentDb.users || []).length} records
+                </strong>
+              </div>
+              <div
+                className="px-3 py-2 flex items-center justify-between sr-log text-[12px]"
+                style={{ color: "var(--fg-muted)" }}
+              >
+                <span>Inbox</span>
+                <strong
+                  className="sr-cmd text-[11.5px] font-bold"
+                  style={{ color: "var(--fg)" }}
+                >
+                  {(currentDb.inbox || []).length} emails
+                </strong>
               </div>
             </div>
           )}
         </div>
       </div>
-    </section>
+
+      {/* Snapshot URI */}
+      <div className="space-y-2">
+        <h2
+          className="sr-cmd text-[11px] font-bold uppercase tracking-[0.08em]"
+          style={{ color: "var(--fg-muted)" }}
+        >
+          Snapshot URI
+        </h2>
+        <div
+          className="rounded-[3px] border px-2.5 py-2 sr-log text-[11px] leading-[1.5]"
+          style={{
+            background: "var(--surface)",
+            borderColor: "var(--border)",
+            color: "var(--fg-muted)",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {snapshotUri}
+        </div>
+      </div>
+    </aside>
   );
 };
 
@@ -305,49 +343,30 @@ const LayerRow: React.FC<{
   label: string;
   tripped: boolean;
   bypassed: boolean;
-}> = ({ label, tripped, bypassed }) => {
-  return (
-    <div
-      className={`rounded border px-3 py-2 flex items-center justify-between gap-2 ${
-        tripped
-          ? "border-[#dc2626] bg-[#fef2f2] text-[#991b1b]"
-          : bypassed
-          ? "border-[#ca8a04] bg-[#fefce8] text-[#854d0e]"
-          : "border-[#d5d9e0] bg-[#f8fafc] text-[#111827]"
-      }`}
-    >
-      <span className="font-semibold text-xs truncate">{label}</span>
-      {tripped ? (
-        <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#dc2626] text-white shrink-0">
-          TRIPPED
-        </span>
-      ) : bypassed ? (
-        <span className="font-mono text-[10px] font-bold text-[#ca8a04] shrink-0">
-          BYPASS
-        </span>
-      ) : (
-        <span className="font-mono text-[10px] font-bold text-[#16a34a] shrink-0">
-          PASS
-        </span>
-      )}
-    </div>
-  );
-};
-
-const AwsBadge: React.FC<{
-  icon: React.ReactNode;
-  name: string;
-  value: string;
-}> = ({ icon, name, value }) => (
-  <div className="rounded border border-[#d5d9e0] bg-[#f1f3f5] px-2.5 py-1.5">
-    <div className="flex items-center gap-1.5">
-      {icon}
-      <span className="text-[10px] font-bold uppercase tracking-wide text-[#4b5563] truncate">
-        {name}
-      </span>
-    </div>
-    <p className="text-[11px] font-mono font-bold text-[#111827] mt-0.5 truncate">
-      {value}
-    </p>
+}> = ({ label, tripped, bypassed }) => (
+  <div
+    className="rounded-[3px] border px-3 py-2 flex items-center justify-between gap-2 sr-log text-[12.2px] font-semibold"
+    style={
+      tripped
+        ? {
+            background: "var(--danger-soft)",
+            borderColor: "var(--danger-bd)",
+            color: "var(--danger)",
+          }
+        : {
+            background: "var(--surface)",
+            borderColor: "var(--border)",
+            color: "var(--fg)",
+          }
+    }
+  >
+    <span className="truncate">{label}</span>
+    {tripped ? (
+      <span className="sr-tag sr-tag-danger">Tripped</span>
+    ) : bypassed ? (
+      <span className="sr-tag sr-tag-warn">Off</span>
+    ) : (
+      <span className="sr-tag sr-tag-safe">Pass</span>
+    )}
   </div>
 );

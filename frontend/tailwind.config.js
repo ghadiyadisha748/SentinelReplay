@@ -4,8 +4,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        display: ["Red Hat Display", "Montserrat", "system-ui", "sans-serif"],
+        cmd: ["Montserrat", "Inter", "system-ui", "sans-serif"],
         sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        mono: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
       },
     },
   },
