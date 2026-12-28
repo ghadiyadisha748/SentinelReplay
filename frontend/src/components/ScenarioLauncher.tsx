@@ -209,14 +209,6 @@ export const ScenarioLauncher: React.FC<ScenarioLauncherProps> = ({
             {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{isDark ? "Light" : "Dark"}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={onBackToLanding}
-            className="sr-btn h-8 px-3 text-[11.5px]"
-          >
-            Landing
-          </button>
         </div>
       </div>
 
