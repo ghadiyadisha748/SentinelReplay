@@ -42,34 +42,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div
-            className="inline-flex p-[2px] rounded-[3px] border gap-[2px]"
-            style={{
-              background: "var(--toggle-bg)",
-              borderColor: "var(--border)",
-            }}
-            role="tablist"
-            aria-label="Page View"
-          >
-            <span
-              className="sr-cmd text-[11px] font-bold px-2.5 py-[5px] rounded-[2px]"
-              style={{
-                background: "var(--accent)",
-                color: "var(--accent-fg)",
-              }}
-            >
-              Landing
-            </span>
-            <button
-              type="button"
-              onClick={onLaunchConsole}
-              className="sr-cmd text-[11px] font-bold px-2.5 py-[5px] rounded-[2px] transition-colors"
-              style={{ color: "var(--fg-muted)" }}
-            >
-              Console
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={onToggleTheme}
